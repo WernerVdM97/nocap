@@ -1,0 +1,38 @@
+{
+  "context_window": {
+    "context_window_size": 200000,
+    "total_input_tokens": 41200,
+    "total_output_tokens": 830,
+    "used_percentage": 30
+  },
+  "cost": {
+    "total_cost_usd": 2.3456
+  },
+  "cwd": "@HOME@/code/demo",
+  "effort": {
+    "level": "high"
+  },
+  "model": {
+    "display_name": "Opus 4.5",
+    "id": "claude-opus-4-5"
+  },
+  "output_style": {
+    "name": "default"
+  },
+  "prompt_cache": {
+    "caching_observed": true,
+    "expires_at": 1800001800,
+    "hit_ratio": 0.93,
+    "warm": true
+  },
+  "session_id": "00000000-0000-4000-8000-000000000020",
+  "thinking": {
+    "enabled": true
+  },
+  "transcript_path": "@TRANSCRIPT@",
+  "version": "2.1.0",
+  "workspace": {
+    "current_dir": "@HOME@/code/demo",
+    "project_dir": "@HOME@/code/demo"
+  }
+}

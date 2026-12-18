@@ -1,0 +1,15 @@
+{
+  "name": "nocap",
+  "version": "0.1.0",
+  "description": "A Claude Code statusline in bash and jq: /nocap:setup wires it into your settings, /nocap:setup --remove takes it out.",
+  "author": {
+    "name": "WernerVdM97"
+  },
+  "homepage": "https://github.com/WernerVdM97/nocap",
+  "repository": "https://github.com/WernerVdM97/nocap",
+  "license": "MIT",
+  "keywords": [
+    "statusline",
+    "bash"
+  ]
+}

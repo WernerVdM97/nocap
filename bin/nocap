@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# nocap: a Claude Code statusline. Reads the session payload (JSON) on stdin.
+
+# Resolve the repo root through symlinks (installers link this file elsewhere).
+# readlink -f is missing on old macOS, so follow the links by hand.
+nocap_root() {
+  local src="${BASH_SOURCE[0]}" dir
+  while [ -h "$src" ]; do
+    dir="$(cd "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    case "$src" in /*) ;; *) src="$dir/$src" ;; esac
+  done
+  (cd "$(dirname "$src")/.." && pwd)
+}
+
+usage() {
+  cat <<'USAGE'
+usage: nocap [--version | --help]
+
+With no argument nocap reads a Claude Code statusline payload on stdin
+and prints the bar.
+USAGE
+}
+
+main() {
+  NOCAP_ROOT="$(nocap_root)"
+  export NOCAP_ROOT
+  case "${1:-}" in
+    --version | -V)
+      printf 'nocap %s\n' "$(cat "$NOCAP_ROOT/VERSION")"
+      ;;
+    -h | --help | help)
+      usage
+      ;;
+    "")
+      # shellcheck source=../lib/core.sh
+      . "$NOCAP_ROOT/lib/core.sh"
+      nocap_render
+      ;;
+    *)
+      printf 'nocap: unknown argument: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,19 @@
+{
+  "name": "nocap",
+  "owner": {
+    "name": "WernerVdM97"
+  },
+  "metadata": {
+    "description": "nocap: a Claude Code statusline in bash and jq"
+  },
+  "plugins": [
+    {
+      "name": "nocap",
+      "source": "./",
+      "description": "The nocap statusline. Run /nocap:setup once to wire it into your settings.",
+      "version": "0.1.0",
+      "homepage": "https://github.com/WernerVdM97/nocap",
+      "license": "MIT"
+    }
+  ]
+}

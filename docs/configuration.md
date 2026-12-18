@@ -1,0 +1,52 @@
+# Configuration
+
+nocap reads `~/.config/nocap/nocap.conf` (`$XDG_CONFIG_HOME/nocap/nocap.conf`), or the file named by `NOCAP_CONFIG`. With no file it renders with the defaults below.
+
+The file is parsed, never run. One `KEY=value` per line. `#` starts a comment only at the start of a line, so a value can hold one. Keys are case-insensitive, the last duplicate wins, a line that is not `KEY=value` is skipped, unknown keys are ignored and a value that does not fit its key falls back to the default.
+
+## Keys
+
+| Key | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `left` | segment names | `vim dir git` | segments on the left, in order |
+| `right` | segment names | `mcp ctx model cache tokens cost 5h 7d` | segments on the right, in order |
+| `wrap` | `stack`, `shed`, `truncate` | `stack` | what a narrow terminal does, see below |
+| `narrow_cols` | number | `80` | below this width `wrap=stack` uses two rows |
+| `icons` | `nerd`, `plain` | `nerd` | Nerd Font glyphs, or ordinary Unicode |
+| `palette` | path | none | palette file, see below; `NOCAP_PALETTE` wins |
+| `transcript` | `on`, `off` | `on` | read session totals and the ultracode marker from the transcript; `off` uses the payload's figures |
+| `anchor_files` | file names | `.git .ruby-version .shorten_folder_marker package.json` | a directory holding one of these is never shortened |
+| `color_dir_short` | colour | `fg_mute` | the shortened part of a directory |
+| `color_git_clean` | colour | `ok` | branch name and commits behind |
+| `color_git_modified` | colour | `warn` | staged and modified files |
+| `color_git_untracked` | colour | `info` | untracked files |
+| `color_git_ahead` | colour | `orange` | commits ahead |
+| `color_git_stash` | colour | `blue` | stashes |
+
+Segment names are letters, digits and underscores. Listing `left` or `right` takes exactly what you list, so a segment you leave out is not drawn. With neither key set, segments from the user and provider folders also run, after the bundled ones ([segments.md](segments.md)).
+
+A colour is a hue name (`red`, `coral`, `orange`, `amber`, `yellow`, `lime`, `green`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `purple`, `magenta`, `pink`, `rose`), a role name (`bg_sunk`, `bg`, `surface_1` to `surface_3`, `border`, `fg`, `fg_dim`, `fg_mute`, `fg_faint`, `on_accent`, `accent`, `ok`, `warn`, `error`, `info`, `muted`) or `#rrggbb`. Anything else is ignored and the default stays.
+
+The defaults follow meaning: a shortened directory prefix is de-emphasised text (`fg_mute`), clean, modified and untracked map to `ok`, `warn` and `info`, ahead (waiting to be pushed) is the orange of "act on this", and a stash is set aside at the blue of the wheel.
+
+## Wrapping
+
+- `stack`: below `narrow_cols` the left group gets a row and the right group the row below it. Either way the right group sheds its lowest ranks until it fits.
+- `shed`: always one row; the right group sheds its lowest ranks until it fits beside the left group.
+- `truncate`: always one row and nothing is dropped; Claude Code cuts what does not fit.
+
+Model and context never drop.
+
+## Palette
+
+With no palette file nocap uses Catppuccin Mocha. A palette file holds `name=#rrggbb` lines (also `name = "#rrggbb"`), `#` comments and an optional `mode=dark|light`. Unknown names are ignored. It accepts the hue and role names above and Catppuccin's own names (`mauve`, `peach`, `overlay0` and so on). The flat bar background is the `bg_sunk` role: it comes from a `bar` entry when the file has one, else Catppuccin `mantle`.
+
+## Environment
+
+| Variable | Meaning |
+| --- | --- |
+| `NOCAP_CONFIG` | config file to use instead of the default path |
+| `NOCAP_PALETTE` | palette file; wins over the `palette` key |
+| `NOCAP_NOW` | clock override in epoch seconds, for tests |
+| `SWD_STATE_DIR` | where swarmdeck keeps `facts.json` (limits and cache); default `${XDG_STATE_HOME:-~/.local/state}/swarmdeck`, falling back to the old `~/.local/state/swd` when unset |
+| `XDG_RUNTIME_DIR` | session records live in `nocap-sessions` here (else `$TMPDIR`, else `/tmp`) |
