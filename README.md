@@ -36,6 +36,8 @@ Needs bash and jq. A Nerd Font is recommended; `icons=plain` works without one. 
 
 [swarmdeck](https://github.com/WernerVdM97/swarmdeck): limits stay right from the first second of a new session.
 
+[hue-maxxing](https://github.com/WernerVdM97/hue-maxxing): `huemax set <name>` recolours the statusline, with no config.
+
 ## Credits
 
 Layout inspired by [powerlevel10k](https://github.com/romkatv/powerlevel10k).

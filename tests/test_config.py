@@ -202,6 +202,34 @@ class PaletteTest(unittest.TestCase):
     out = render(home, extra, conf="palette=%s/none.env\n" % home, env={"NOCAP_PALETTE": ""})
     self.assertIn("38;2;203;166;247m", out)
 
+  def huemax(self, home, text):
+    """A current huemax theme, laid out as huemax set leaves it."""
+    write(home + "/.local/state/huemax/themes/t/palette.env", text)
+    os.symlink("themes/t", home + "/.local/state/huemax/current")
+
+  def test_the_current_huemax_theme_is_the_default(self):
+    home, extra = world()
+    self.huemax(home, "mode=dark\npurple=#030303\nbg_sunk=#040404\n")
+    out = render(home, extra, env={"NOCAP_PALETTE": ""})
+    self.assertIn("38;2;3;3;3m", out)
+    self.assertIn("48;2;4;4;4m", out)
+
+  def test_a_relative_xdg_state_home_still_finds_huemax(self):
+    home, extra = world()
+    self.huemax(home, "purple=#030303\n")
+    out = render(home, extra, env={"NOCAP_PALETTE": "", "XDG_STATE_HOME": "relative"})
+    self.assertIn("38;2;3;3;3m", out)
+
+  def test_the_key_and_the_env_var_win_over_huemax(self):
+    home, extra = world()
+    self.huemax(home, "purple=#030303\n")
+    mine = write(home + "/mine.env", "purple=#050505\n")
+    for kw in ({"conf": "palette=%s\n" % mine, "env": {"NOCAP_PALETTE": ""}}, {"env": {"NOCAP_PALETTE": mine}}):
+      with self.subTest(**{k: str(v) for k, v in kw.items()}):
+        out = render(home, extra, **kw)
+        self.assertIn("38;2;5;5;5m", out)
+        self.assertNotIn("38;2;3;3;3m", out)
+
   def test_a_hue_name_in_a_file_beats_the_catppuccin_name(self):
     home, extra = world()
     pal = write(home + "/h.env", "mauve=#111111\npurple=#222222\n")

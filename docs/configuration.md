@@ -13,7 +13,7 @@ The file is parsed, never run. One `KEY=value` per line. `#` starts a comment on
 | `wrap` | `stack`, `shed`, `truncate` | `stack` | what a narrow terminal does, see below |
 | `narrow_cols` | number | `80` | below this width `wrap=stack` uses two rows |
 | `icons` | `nerd`, `plain` | `nerd` | Nerd Font glyphs, or ordinary Unicode |
-| `palette` | path | none | palette file, see below; `NOCAP_PALETTE` wins |
+| `palette` | path | huemax's current theme | palette file, see below; `NOCAP_PALETTE` wins |
 | `transcript` | `on`, `off` | `on` | read session totals and the ultracode marker from the transcript; `off` uses the payload's figures |
 | `anchor_files` | file names | `.git .ruby-version .shorten_folder_marker package.json` | a directory holding one of these is never shortened |
 | `color_dir_short` | colour | `fg_mute` | the shortened part of a directory |
@@ -39,7 +39,7 @@ Model and context never drop.
 
 ## Palette
 
-With no palette file nocap uses Catppuccin Mocha. A palette file holds `name=#rrggbb` lines (also `name = "#rrggbb"`), `#` comments and an optional `mode=dark|light`. Unknown names are ignored. It accepts the hue and role names above and Catppuccin's own names (`mauve`, `peach`, `overlay0` and so on). The flat bar background is the `bg_sunk` role: it comes from a `bar` entry when the file has one, else Catppuccin `mantle`.
+Without a `palette` key or `NOCAP_PALETTE`, nocap reads the current [huemax](https://github.com/WernerVdM97/hue-maxxing) theme, `${XDG_STATE_HOME:-~/.local/state}/huemax/current/palette.env`, so `huemax set <name>` recolours the statusline on its next render. Without huemax it uses Catppuccin Mocha. A palette file holds `name=#rrggbb` lines (also `name = "#rrggbb"`), `#` comments and an optional `mode=dark|light`. Unknown names are ignored. It accepts the hue and role names above and Catppuccin's own names (`mauve`, `peach`, `overlay0` and so on). The flat bar background is the `bg_sunk` role: it comes from a `bar` entry when the file has one, else Catppuccin `mantle`.
 
 ## Environment
 

@@ -616,13 +616,27 @@ nc_run_segments() {
   done
 }
 
+# The current huemax theme (github.com/WernerVdM97/hue-maxxing) when it is installed, else
+# empty. A relative XDG_STATE_HOME is invalid by the spec, so it is ignored, as huemax does.
+nc_huemax_palette() {
+  local state="${XDG_STATE_HOME:-}"
+  case $state in /*) ;; *) state="$HOME/.local/state" ;; esac
+  REPLY="$state/huemax/current/palette.env"
+  [ -r "$REPLY" ] || REPLY=""
+}
+
 nocap_render() {
   NC_INPUT=$(cat)
   nc_config_load
   NC_NOW="${NOCAP_NOW:-}"
   case "$NC_NOW" in ''|*[!0-9]*) NC_NOW=$(date +%s) ;; esac
 
-  pal_load "${NOCAP_PALETTE:-$NC_PALETTE_FILE}"
+  local palette="${NOCAP_PALETTE:-$NC_PALETTE_FILE}"
+  if [ -z "$palette" ]; then
+    nc_huemax_palette
+    palette=$REPLY
+  fi
+  pal_load "$palette"
   nc_bg bg_sunk; NC_BG=$REPLY
   nc_set_icons "$NC_ICONS"
   nc_read_payload
