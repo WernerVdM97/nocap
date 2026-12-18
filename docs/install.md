@@ -27,6 +27,16 @@ It unpacks a release under `~/.local/share/nocap/<version>`, points `current` at
 
 Options: `--ref REF` installs a branch or tag instead of the latest release, `--uninstall` removes everything the installer wrote (config in `~/.config/nocap` stays). Run `setup.sh --remove` first if you used it, or `statusLine` is left pointing at nothing.
 
+## Stable and dev
+
+`main` is stable, and the installer's default is the latest release made from it. `dev` is the cutting edge and may break. To follow it, use `/plugin marketplace add WernerVdM97/nocap#dev` for the plugin, or:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/WernerVdM97/nocap/dev/install.sh | bash -s -- --ref dev
+```
+
+Run that again to pick up new commits; run the plain installer to go back to stable.
+
 ## The shim
 
 `statusLine.command` points at `~/.local/share/nocap/statusline`, a small script that finds the real `bin/nocap` and runs it. It exists so the setting survives plugin updates, whose install folder changes with each version. It looks, in order, at:

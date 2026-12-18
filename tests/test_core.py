@@ -132,13 +132,14 @@ class SwdFeedTest(unittest.TestCase):
   def log(self, home):
     return home + "/swd-stub.log"
 
-  def wait_for(self, path):
-    for _ in range(60):
+  def wait_for(self, path, text):
+    """The log once it holds text: the stub runs in the background and writes it in steps."""
+    for _ in range(100):
       got = h.swd_log(path)
-      if got:
-        return got
+      if text in got:
+        break
       time.sleep(0.05)
-    return ""
+    return got
 
   def test_the_payload_and_mcp_count_reach_swd(self):
     home, extra = world()
@@ -148,7 +149,7 @@ class SwdFeedTest(unittest.TestCase):
     p = payload(workspace={"current_dir": "/opt/x", "project_dir": "/opt/x"},
                 session_id="00000000-0000-4000-8000-000000009003")
     h.run([], stdin=p, extra=extra)
-    got = self.wait_for(self.log(home))
+    got = self.wait_for(self.log(home), "00000000-0000-4000-8000-000000009003")
     self.assertIn("argv: statusline --mcp 2", got)
     self.assertIn("00000000-0000-4000-8000-000000009003", got)
 
