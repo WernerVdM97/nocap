@@ -535,11 +535,11 @@ nc_print() {
   nc_width "$left"; left_len=$REPLY
 
   # Shed until the group fits. Stacked it has a row to itself and only has to clear the
-  # terminal; sharing a row it must also leave the left group its space.
+  # terminal; sharing a row it must also leave the left group its space and one cell between.
   right=$(nc_join_right)
   nc_width "$right"; right_len=$REPLY
   budget=$width
-  [ -z "$stacked" ] && budget=$(( width - left_len ))
+  [ -z "$stacked" ] && budget=$(( width - left_len - 1 ))
 
   if [ "$NC_WRAP" != truncate ] && [ "$right_len" -gt "$budget" ]; then
     for rank in $(printf '%s\n' "${NC_R_RANK[@]}" | sort -n | uniq); do

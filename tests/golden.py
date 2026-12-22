@@ -29,6 +29,8 @@ PLAIN_CONF = os.path.join(FIXTURES, "config", "plain.conf")
 P10K_CONF = os.path.join(FIXTURES, "config", "p10k.conf")
 PLAIN_ONLY_CONF = os.path.join(FIXTURES, "config", "plain-only.conf")
 GOLDEN_DEFAULT = os.path.join(FIXTURES, "golden-default")
+# (case, cols) where nocap is right and the reference script prints one cell too many.
+BASELINE_OVERFLOWS = {("dir_anchor", 100)}
 DEFAULT_CASES = ("mid", "git_dirty", "git_ahead", "limits_hot", "cache_cold", "vim_normal")
 DEFAULT_WIDTHS = (160, 62)
 

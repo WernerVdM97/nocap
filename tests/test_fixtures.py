@@ -6,6 +6,7 @@ import unittest
 from tests import golden
 from tests import harness as h
 from tests.fixtures import cases as fx
+from tests.helpers import plain
 
 # The scrub terms of the extraction spec, spelled in pieces so this file does not match itself.
 TERMS = "|".join(["wer" + "ner", "agri" + "gate", "ns" + "pack", "jas" + "per", "dot" + "vault",
@@ -39,8 +40,13 @@ class FixtureTest(unittest.TestCase):
       for cols in fx.WIDTHS:
         for icons in ("nerd", "plain"):
           with open(golden.golden_path(case, cols, icons), "rb") as f:
-            rows = f.read().decode().rstrip("\n").split("\n")
+            rows = plain(f.read().decode()).rstrip("\n").split("\n")
           self.assertEqual(len(rows), 2 if cols < 80 else 1, (case, cols))
+          # The left group is never shed, so a branch name wider than its row still overflows.
+          if case == "git_long_branch" and cols < 80:
+            rows = rows[1:]
+          for row in rows:
+            self.assertEqual(len(row), cols - 4, (case, cols, icons))
 
   def test_goldens_name_no_temporary_or_real_path(self):
     for name in os.listdir(golden.GOLDEN):

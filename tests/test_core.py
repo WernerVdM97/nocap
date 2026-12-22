@@ -52,6 +52,26 @@ class RenderTest(unittest.TestCase):
     self.assertIn("NORMAL", out)
 
 
+class WidthTest(unittest.TestCase):
+  """Claude Code cuts a row wider than COLUMNS - 4, so every row is exactly that wide."""
+
+  def check(self, case, widths):
+    for cols in widths:
+      with self.subTest(case=case, cols=cols):
+        rows = plain(golden.render(case, cols).decode()).rstrip("\n").split("\n")
+        self.assertEqual([len(r) for r in rows], [cols - 4] * (2 if cols < 80 else 1))
+
+  def test_a_single_row_fits_at_every_width(self):
+    self.check("mid", range(80, 121))
+    self.check("limits_hot", range(80, 121))
+
+  def test_a_single_row_with_a_long_left_group_fits_at_every_width(self):
+    self.check("git_dirty", range(80, 121))
+
+  def test_stacked_rows_fit_at_every_width(self):
+    self.check("mid", range(50, 80))
+
+
 class SessionRecordTest(unittest.TestCase):
   def test_the_latch_is_written_under_nocap_sessions_only(self):
     home, extra = world()

@@ -44,7 +44,8 @@ def main():
   os.makedirs(golden.GOLDEN, exist_ok=True)
   for case in sorted(fx.CASES):
     for cols in fx.WIDTHS:
-      out = golden.render(case, cols, "base")
+      kind = "nocap" if (case, cols) in golden.BASELINE_OVERFLOWS else "base"
+      out = golden.render(case, cols, kind)
       with open(golden.golden_path(case, cols), "wb") as f:
         f.write(out)
   print("wrote %d goldens" % (len(fx.CASES) * len(fx.WIDTHS)))
