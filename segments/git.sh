@@ -54,5 +54,6 @@ seg_git() {
   [ "$staged"    -gt 0 ] && out+=" ${c_mod}${ICON_STAGED} ${staged}"
   [ "$modified"  -gt 0 ] && out+=" ${c_mod}${ICON_MODIFIED} ${modified}"
   [ "$untracked" -gt 0 ] && out+=" ${c_new}${ICON_UNTRACKED} ${untracked}"
-  tile_raw 0 left "${out} ${RST}"
+  tile_raw 70 left "${out} ${RST}"
+  nc_shrinks "$branch"
 }

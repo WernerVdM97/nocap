@@ -6,12 +6,14 @@
 #   tile      RANK SIDE COLOR ICON TEXT [bold]   a pill: coloured text on the bar
 #   tile_fill RANK SIDE COLOR TEXT               a block: COLOR as the fill, bar colour as text
 #   tile_raw  RANK SIDE STRING                   a finished string, for mixed styles
-# SIDE is left or right. A higher RANK drops later; RANK >= 90 never drops. Colours are hue or
-# role names. Escapes inside strings stay literal (\033[...) and are interpreted once, by the
-# final printf.
+# SIDE is left or right. A higher RANK drops later; RANK >= 90 never drops. The left drops
+# last, after its names are shortened (nc_shrinks). Colours are hue or role names.
+# Escapes inside strings stay literal (\033[...) and are interpreted once, by the final printf.
 
 NC_ROOT="${NOCAP_ROOT:?}"
 NC_RANK_FLOOR=90
+NC_NAME_MIN=12                   # cells a shortened name keeps, the ellipsis included
+NC_DOTS=$'\xe2\x80\xa6'          # U+2026
 RST="\033[0m"; BOLD="\033[1m"; NOBOLD="\033[22m"; ITAL="\033[3m"; NOITAL="\033[23m"
 
 # shellcheck source=palette.sh
@@ -89,10 +91,12 @@ nc_set_icons() {
 }
 
 # ── tiles ────────────────────────────────────────────────────────────────────
-NC_L_TEXT=(); NC_R_TEXT=(); NC_R_RANK=(); NC_R_DROP=()
+NC_L_TEXT=(); NC_L_RANK=(); NC_L_NAME=(); NC_L_LEAD=()
+NC_R_TEXT=(); NC_R_RANK=(); NC_R_DROP=()
 
 tile_raw() {
   if [ "$2" = left ]; then
+    NC_L_RANK[${#NC_L_RANK[@]}]="$1"
     NC_L_TEXT[${#NC_L_TEXT[@]}]="$3"
   else
     NC_R_RANK[${#NC_R_RANK[@]}]="$1"
@@ -116,6 +120,14 @@ tile_fill() {
   nc_bg "$3"; fill=$REPLY
   nc_fg bg_sunk; fg=$REPLY
   tile_raw "$1" "$2" "${fill}${fg}${BOLD} ${4} ${RST}"
+}
+
+# nc_shrinks NAME [LEAD]: the left tile just made may be shortened. NAME loses its
+# end. LEAD is the path right before NAME, as styled in the tile; it loses its first folders.
+nc_shrinks() {
+  local i=$(( ${#NC_L_TEXT[@]} - 1 ))
+  NC_L_NAME[i]=$1
+  NC_L_LEAD[i]=${2:-}
 }
 
 # ── helpers for segments ─────────────────────────────────────────────────────
@@ -492,9 +504,27 @@ nc_join() {
   printf '%s' "$out"
 }
 
+# Characters that take two cells, as UTF-8 byte patterns for the C locale.
+NC_WIDE=(
+  $'\xe1\x84?' $'\xe1\x85[\x80-\x9f]'                                # Hangul Jamo
+  $'\xe2[\xba-\xbf]?' $'\xe3??' $'[\xe4-\xe9]??' $'\xf0[\xa0-\xbf]??'  # CJK, kana
+  $'\xea[\x80-\x93\xb0-\xbf]?' $'\xea\xa5[\xa0-\xbf]'                 # Yi, Hangul
+  $'[\xeb\xec]??' $'\xed[\x80-\x9e]?'                               # Hangul
+  $'\xef[\xa4-\xab\xbc]?' $'\xef\xb8[\x90-\x99\xb0-\xbf]'           # CJK compatibility, full width
+  $'\xef\xb9[\x80-\xaf]' $'\xef\xbd[\x80-\xa0]' $'\xef\xbf[\xa0-\xa6]'
+  $'\xf0\x9f\x86[\x8e\x91-\x9a]' $'\xf0\x9f[\x88-\x98\x9a\x9b\xa4-\xa7\xaa\xab]?'  # emoji
+  $'\xf0\x9f\x99[\x80-\x8f]' $'\xf0\x9f\x9f[\xa0-\xb0]' $'\xf0\x9f\xa9[\xb0-\xbf]'
+  $'\xe2\x8c[\x9a\x9b]' $'\xe2\x8f[\xa9-\xac\xb0\xb3]' $'\xe2\x97[\xbd\xbe]'
+  $'\xe2\x98[\x94\x95]' $'\xe2\x99[\x88-\x93\xbf]' $'\xe2\x9a[\x93\xa1\xaa\xab\xbd\xbe]'
+  $'\xe2\x9b[\x84\x85\x8e\x94\xaa\xb2\xb3\xb5\xba\xbd]' $'\xe2\x9c[\x85\x8a\x8b\xa8]'
+  $'\xe2\x9d[\x8c\x8e\x93-\x95\x97]' $'\xe2\x9e[\x95-\x97\xb0\xbf]' $'\xe2\xac[\x9b\x9c]'
+  $'\xe2\xad[\x90\x95]'
+)
+
 # Printed width: escapes removed, then characters counted as bytes minus UTF-8 continuation
-# bytes, so the answer does not depend on the locale. Pure bash: every escape in a tile is the
-# literal text \033[...m. Sets REPLY.
+# bytes, so the answer does not depend on the locale, with wide ones counted twice. A combining
+# mark still counts as one cell: too many is safe, too few overflows. Pure bash: every escape in
+# a tile is the literal text \033[...m. Sets REPLY.
 nc_width() {
   local s=$1 pre rest had=${LC_ALL+x} old=${LC_ALL-} t
   while :; do
@@ -504,10 +534,85 @@ nc_width() {
     esac
   done
   LC_ALL=C
+  # A skin tone, an emoji selector and a joined emoji add nothing to the emoji before them.
+  s=${s//$'\xf0\x9f\x8f'[$'\xbb'-$'\xbf']/}
+  # shellcheck disable=SC2295
+  for t in "${NC_WIDE[@]}"; do s=${s//$t/xx}; done
+  s=${s//xx$'\xef\xb8\x8f'/xx}
+  s=${s//$'\xe2\x80\x8d'xx/}
   t=${s//[$'\x80'-$'\xbf']/}
   REPLY=${#t}
   LC_ALL=$old
   [ -n "$had" ] || unset LC_ALL
+}
+
+# The start of a name in at most CELLS cells, the ellipsis included. Sets REPLY.
+nc_cut() {
+  local s=$1 cells=$(( $2 - 1 )) k had=${LC_ALL+x} old=${LC_ALL-}
+  LC_ALL=C
+  while nc_width "$s"; [ "$REPLY" -gt "$cells" ]; do
+    # A character takes two cells at most, so half the excess can go before measuring again.
+    for (( k = (REPLY - cells + 1) / 2; k > 0; k-- )); do
+      s=${s%[!$'\x80'-$'\xbf']*}
+    done
+  done
+  LC_ALL=$old
+  [ -n "$had" ] || unset LC_ALL
+  REPLY=$s$NC_DOTS
+}
+
+# Shortens the names on the left, lowest rank first, until the group fits: a path loses its first
+# folders, then the name its end, down to MIN cells. Starts from the full texts each time, so a
+# dropped pill gives its room back. Sets left and left_len of nc_print; fails when still too wide.
+nc_shrink_left() {
+  local width=$1 min=$2 ranks=$3 rank i name lead rest head tail len over now=()
+  for i in "${!NC_L_TEXT[@]}"; do now[i]=${NC_L_TEXT[$i]}; done
+  left=$(nc_join "${now[@]}")
+  nc_width "$left"; left_len=$REPLY
+  over=$(( left_len - width ))
+  for rank in $ranks; do
+    for i in "${!now[@]}"; do
+      name=${NC_L_NAME[$i]:-}
+      [ "$over" -gt 0 ] && [ -n "$name" ] && [ "${NC_L_RANK[$i]}" = "$rank" ] || continue
+      lead=${NC_L_LEAD[$i]:-}
+      head=${now[$i]%"$name"*}; head=${head%"$lead"}
+      tail=${now[$i]##*"$name"}
+      nc_width "$lead"; len=$REPLY
+      rest=$lead
+      while [ "$over" -gt 0 ] && [ "${rest#*/}" != "$rest" ]; do
+        rest=${rest#*/}
+        nc_width "$NC_DOTS/$rest"
+        [ "$REPLY" -lt "$len" ] || continue
+        lead=$NC_DOTS/$rest
+        over=$(( over - len + REPLY )); len=$REPLY
+      done
+      nc_width "$name"; len=$REPLY
+      if [ "$over" -gt 0 ] && [ "$len" -gt "$min" ]; then
+        nc_cut "$name" $(( len - over > min ? len - over : min )); name=$REPLY
+        nc_width "$name"; over=$(( over - len + REPLY ))
+      fi
+      now[i]=$head$lead$name$tail
+    done
+  done
+  left=$(nc_join "${now[@]}")
+  nc_width "$left"; left_len=$REPLY
+  [ "$left_len" -le "$width" ]
+}
+
+# Makes the left group fit WIDTH: shorter names first, then pills by rank, and with only pills
+# that never drop left, names shorter than NC_NAME_MIN.
+nc_fit_left() {
+  local width=$1 ranks rank i
+  ranks=$(printf '%s\n' "${NC_L_RANK[@]}" | sort -n | uniq)
+  nc_shrink_left "$width" "$NC_NAME_MIN" "$ranks" && return
+  for rank in $ranks; do
+    [ "$rank" -ge "$NC_RANK_FLOOR" ] && break
+    for i in "${!NC_L_TEXT[@]}"; do
+      [ "${NC_L_RANK[$i]}" = "$rank" ] && unset "NC_L_TEXT[$i]"
+    done
+    nc_shrink_left "$width" "$NC_NAME_MIN" "$ranks" && return
+  done
+  nc_shrink_left "$width" 2 "$ranks"
 }
 
 nc_join_right() {
@@ -533,6 +638,7 @@ nc_print() {
 
   left=$(nc_join "${NC_L_TEXT[@]}")
   nc_width "$left"; left_len=$REPLY
+  [ -n "$stacked" ] && [ "$left_len" -gt "$width" ] && nc_fit_left "$width"
 
   # Shed until the group fits. Stacked it has a row to itself and only has to clear the
   # terminal; sharing a row it must also leave the left group its space and one cell between.
@@ -552,6 +658,11 @@ nc_print() {
       nc_width "$right"; right_len=$REPLY
       [ "$right_len" -le "$budget" ] && break
     done
+  fi
+
+  # On one row the left group gives way last, once only pills that never drop are left beside it.
+  if [ -z "$stacked" ] && [ "$NC_WRAP" != truncate ] && [ "$right_len" -gt "$budget" ]; then
+    nc_fit_left $(( width - right_len - 1 ))
   fi
 
   if [ -n "$stacked" ]; then

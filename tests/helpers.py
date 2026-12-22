@@ -3,6 +3,7 @@ import json
 import os
 import re
 import tempfile
+import unicodedata
 
 import tests as suite
 from tests import golden
@@ -13,6 +14,12 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 def plain(out):
   return ANSI.sub("", out)
+
+
+def cells(text):
+  """Terminal cells `text` takes: two for a wide character, none for a combining mark."""
+  return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF" else 1
+             for c in text)
 
 
 def world():

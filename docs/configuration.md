@@ -31,7 +31,7 @@ The defaults follow meaning: a shortened directory prefix is de-emphasised text 
 
 ## Wrapping
 
-- `stack`: below `narrow_cols` the left group gets a row and the right group the row below it. Either way the right group sheds its lowest ranks until it fits.
+- `stack`: below `narrow_cols` the left group gets a row and the right group the row below it. Either way the right group sheds its lowest ranks until it fits. A left group that is still too wide shortens the branch, then the directory, with `…`, and only then sheds by rank ([segments.md](segments.md)).
 - `shed`: always one row; the right group sheds its lowest ranks until it fits beside the left group.
 - `truncate`: always one row and nothing is dropped; Claude Code cuts what does not fit.
 

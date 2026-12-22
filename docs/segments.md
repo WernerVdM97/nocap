@@ -27,11 +27,12 @@ tile_raw  RANK SIDE STRING                   # a finished string, for mixed styl
 - `ICON` may be empty. Use the `ICON_*` variables for the bundled glyphs so `icons=plain` works; for your own, branch on `$NC_ICONS` (`nerd` or `plain`).
 - `tile` draws one space of padding each end: `" ICON TEXT "`. `tile_raw` draws exactly what you give it, so add your own padding and finish with `${RST}`.
 - Inside strings, escapes stay literal text (`\033[...m`), interpreted once by the final `printf %b`. Use the variables `RST`, `BOLD`, `NOBOLD`, `ITAL`, `NOITAL`, and `nc_fg NAME` / `nc_bg NAME`, which set `REPLY` to the foreground or background escape. `NC_BG` is the bar's own background escape.
+- `nc_shrinks NAME`, called right after a left tile, lets a row that is too wide shorten `NAME` (text in that tile) with `…` before a left pill drops. It keeps the start, at least 12 cells of it; the lowest rank is shortened first.
 - Two plain pills side by side (both starting with `NC_BG`) are joined with one space instead of two. A fill keeps its padding.
 
 ### Ranks
 
-On the right, a narrow terminal drops the lowest rank first. A rank of 90 or more never drops, and tiles on the left never drop. The bundled right side:
+On the right, a narrow terminal drops the lowest rank first. A rank of 90 or more never drops. The bundled right side:
 
 | Segment | Rank | Drops |
 | --- | --- | --- |
@@ -43,6 +44,8 @@ On the right, a narrow terminal drops the lowest rank first. A rank of 90 or mor
 | `7d` | 85 | |
 | `ctx` | 90 | never |
 | `model` | 90 | never |
+
+Tiles on the left drop only when the left group is still too wide after its names are shortened: `vim` (60) goes first, then `git` (70); `dir` (90) stays. On a single row that starts once the right group is down to the pills that never drop.
 
 `wrap=stack` and `wrap=shed` drop by rank; `wrap=truncate` drops nothing ([configuration.md](configuration.md)).
 
@@ -82,9 +85,9 @@ Two reads are lazy, so a segment that does not need them does not pay for them: 
 
 ## Bundled segments
 
-`vim` (left, rank 0) is the extra one: it shows only while vim mode is on, as a fill coloured by mode (`NORMAL` green, `INSERT` orange, `VISUAL` purple, anything else red; `VISUAL LINE` shows as `V-LINE`). Claude Code sends the mode only then, and nocap's pill replaces its own indicator (set `statusLine.hideVimModeIndicator` if you want it gone).
+`vim` (left, rank 60) is the extra one: it shows only while vim mode is on, as a fill coloured by mode (`NORMAL` green, `INSERT` orange, `VISUAL` purple, anything else red; `VISUAL LINE` shows as `V-LINE`). Claude Code sends the mode only then, and nocap's pill replaces its own indicator (set `statusLine.hideVimModeIndicator` if you want it gone).
 
-`dir` shortens the path to the shortest unique prefix, keeping the last folder in full, and never shortens a folder that holds one of the `anchor_files` (default `.git .ruby-version .shorten_folder_marker package.json`). The dimmed part takes `color_dir_short`. `git` shows branch, behind, ahead, stashes, staged, modified and untracked, in the `color_git_*` colours. The rest are `mcp`, `ctx`, `model`, `cache`, `tokens`, `cost` (only when billed per request), `5h` and `7d`.
+`dir` shortens the path to the shortest unique prefix, keeping the last folder in full, and never shortens a folder that holds one of the `anchor_files` (default `.git .ruby-version .shorten_folder_marker package.json`). The dimmed part takes `color_dir_short`. `git` shows branch, behind, ahead, stashes, staged, modified and untracked, in the `color_git_*` colours. A branch too long for the row keeps its start and ends in `…` (`feature/very-lo…`); if that is not enough, the path loses its first folders (`…/api/src`) and then the end of its last one. The rest are `mcp`, `ctx`, `model`, `cache`, `tokens`, `cost` (only when billed per request), `5h` and `7d`.
 
 ## An example
 

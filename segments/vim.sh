@@ -11,5 +11,5 @@ seg_vim() {
     *)       color=red ;;
   esac
   [ "$label" = "VISUAL LINE" ] && label="V-LINE"
-  tile_fill 0 left "$color" "$label"
+  tile_fill 60 left "$color" "$label"
 }

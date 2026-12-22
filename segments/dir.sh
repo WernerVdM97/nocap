@@ -51,9 +51,13 @@ nc_shorten_dir() {
 # No cwd means no directory to name, and a lone folder glyph with nothing after it reads as a
 # rendering fault rather than as missing data.
 seg_dir() {
-  local purple short
+  local purple short path name
   [ -n "$nc_cwd" ] || return 0
   nc_fg purple; purple=$REPLY
   nc_fg "$NC_COLOR_DIR_SHORT"; short=$REPLY
-  tile 0 left purple "${ICON_FOLDER}${NOBOLD}" "$(nc_shorten_dir "$nc_cwd" "$purple" "$short")" bold
+  path=$(nc_shorten_dir "$nc_cwd" "$purple" "$short")
+  tile 90 left purple "${ICON_FOLDER}${NOBOLD}" "$path" bold
+  # The last folder is the name; home (a bare ~) and / have none.
+  name=${nc_cwd%/}; name=${name##*/}
+  case "$path" in *"$name$NOBOLD") nc_shrinks "$name" "${path%"$name$NOBOLD"}" ;; esac
 }

@@ -10,8 +10,7 @@ import tests as suite
 from tests import golden
 from tests import harness as h
 from tests.fixtures import cases as fx
-from tests.helpers import payload, plain, world
-
+from tests.helpers import cells, payload, plain, world, write
 
 
 class RenderTest(unittest.TestCase):
@@ -70,6 +69,119 @@ class WidthTest(unittest.TestCase):
 
   def test_stacked_rows_fit_at_every_width(self):
     self.check("mid", range(50, 80))
+
+  def test_wide_characters_take_two_cells_on_a_single_row(self):
+    home, extra = world()
+    cwd = "/opt/" + "\u5206\u652f" * 4
+    out = h.run([], stdin=payload(cwd=cwd, workspace={"current_dir": cwd}), extra=extra)[1]
+    self.assertEqual(cells(plain(out).rstrip("\n")), 156)
+
+
+class StackedNameTest(unittest.TestCase):
+  """Stacked, a long branch or directory is shortened, and only then are left pills shed."""
+
+  ACCENTS = "re\u0301sume\u0301-"  # decomposed: a letter, then a combining mark
+  WIDE = "\u5206\u652f"
+
+  @classmethod
+  def setUpClass(cls):
+    cls.home, cls.extra = world()
+    golden.build_git(cls.home, "dirty")
+    cls.repo = cls.home + "/code/demo"
+
+  def branch(self, name):
+    golden._git(self.home, self.repo, "branch", "-m", name)
+
+  def rows(self, cols, cwd=None, conf="", **over):
+    cwd = cwd or self.repo
+    conf = write(self.home + "/test.conf", conf)
+    p = payload(cwd=cwd, workspace={"current_dir": cwd, "project_dir": cwd}, **over)
+    rc, out, err = h.run([], stdin=p, extra=dict(self.extra, COLUMNS=str(cols), NOCAP_CONFIG=conf))
+    self.assertEqual((rc, err), (0, ""))
+    return plain(out).rstrip("\n").split("\n")
+
+  def check(self, widths, **kw):
+    for cols in widths:
+      with self.subTest(cols=cols, **kw):
+        rows = self.rows(cols, **kw)
+        self.assertEqual([cells(r) for r in rows], [cols - 4] * 2, rows)
+
+  def test_both_rows_fit_for_every_branch_length_and_width(self):
+    for length in (12, 13, 20, 33, 60, 150):
+      self.branch(("feature/" + "x-" * 100)[:length - 1] + "z")
+      self.check(range(24, 80, 5))
+
+  def test_both_rows_fit_with_wide_and_multi_byte_branches(self):
+    for name in (self.WIDE * 20, "fix/" + self.WIDE * 9 + "x", "\ud55c\uae00" * 12,
+                 "\u0432\u0435\u0442\u043a\u0430-" * 9, "fix/" + "\U0001f680" * 20, "\uff21" * 25):
+      self.branch(name)
+      self.check((24, 41, 50, 51, 52, 53, 79))
+
+  def test_combining_marks_never_make_a_row_too_wide(self):
+    # nc_width counts a mark as a cell, so such a row may be narrower. A directory, because git
+    # composes branch names on macOS.
+    for cols in (24, 41, 50, 60, 79):
+      left, right = self.rows(cols, cwd="/opt/" + self.ACCENTS * 12)
+      self.assertLessEqual(cells(left), cols - 4, left)
+      self.assertIn("re\u0301sume\u0301-", left)
+      self.assertEqual(cells(right), cols - 4)
+
+  def test_both_rows_fit_with_a_long_or_deep_directory(self):
+    self.branch("feature/" + "y" * 60)
+    top = "/opt/one/two/three/four/five/six/"
+    for cwd in (top + "src", top + "n" * 80, top + self.WIDE * 20, "/" + "t" * 70, "/opt"):
+      self.check((24, 25, 30, 41, 60, 79), cwd=cwd)
+    deep = self.repo + "/packages/" + "service-" * 9
+    os.makedirs(deep, exist_ok=True)
+    self.check(range(24, 80, 6), cwd=deep, vim={"mode": "NORMAL"})
+
+  def test_the_branch_keeps_its_start_and_every_pill_stays(self):
+    self.branch("feature/" + "x" * 60)
+    left = self.rows(62, vim={"mode": "NORMAL"})[0]
+    self.assertRegex(left, r"^ NORMAL  .* ~/c/demo . feature/xx+\u2026 . 1 . 1 . 1 . 1 $")
+
+  def test_the_branch_gives_way_before_the_directory(self):
+    self.branch("feature/" + "x" * 60)
+    deep = self.repo + "/" + "d" * 30
+    os.makedirs(deep, exist_ok=True)
+    left = self.rows(79, cwd=deep)[0]
+    self.assertIn("/" + "d" * 30 + " ", left)
+    self.assertRegex(left, r" feature/x+\u2026 ")
+    left = self.rows(62, cwd=deep)[0]
+    self.assertIn(" feature/xxx\u2026 ", left)
+    self.assertRegex(left, r"/d{11,}\u2026 ")
+
+  def test_a_deep_path_keeps_its_last_folder(self):
+    left = self.rows(30, cwd="/opt/one/two/three/four/five/six/src")[0]
+    self.assertIn(" \u2026/four/five/six/src ", left)
+
+  def test_left_pills_drop_by_rank_once_the_names_are_short(self):
+    self.branch("feature/" + "x" * 60)
+    vim = {"mode": "NORMAL"}
+    for cols, want in ((62, (True, True)), (46, (False, True)), (30, (False, False))):
+      left = self.rows(cols, vim=vim)[0]
+      self.assertEqual(("NORMAL" in left, " feature/" in left), want, (cols, left))
+      self.assertRegex(left, r" (~/c|\u2026)/demo ")
+
+  def test_a_name_that_fits_is_never_shortened(self):
+    self.branch("feature/" + "x" * 19)
+    self.assertIn(" feature/" + "x" * 19 + " ", self.rows(62)[0])
+    self.assertIn(" feature/" + "x" * 17 + "\u2026 ", self.rows(61)[0])
+
+  def test_a_single_row_fits_once_the_right_side_is_down_to_its_fixed_pills(self):
+    for conf, widths in (("", (80, 81, 100, 119)), ("wrap=shed\n", (50, 62, 100))):
+      for length in (30, 60, 150):
+        self.branch(("feature/" + "x-" * 100)[:length - 1] + "z")
+        for cols in widths:
+          with self.subTest(conf=conf, length=length, cols=cols):
+            rows = self.rows(cols, conf=conf, vim={"mode": "NORMAL"})
+            self.assertEqual([cells(r) for r in rows], [cols - 4], rows)
+    self.branch("feature/" + "x" * 60)
+    self.assertRegex(self.rows(100)[0], r" feature/x+\u2026 ")
+
+  def test_truncate_shortens_nothing(self):
+    self.branch("feature/" + "x" * 60)
+    self.assertIn("x" * 60, self.rows(62, conf="wrap=truncate\n")[0])
 
 
 class SessionRecordTest(unittest.TestCase):

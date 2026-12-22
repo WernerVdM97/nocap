@@ -42,9 +42,6 @@ class FixtureTest(unittest.TestCase):
           with open(golden.golden_path(case, cols, icons), "rb") as f:
             rows = plain(f.read().decode()).rstrip("\n").split("\n")
           self.assertEqual(len(rows), 2 if cols < 80 else 1, (case, cols))
-          # The left group is never shed, so a branch name wider than its row still overflows.
-          if case == "git_long_branch" and cols < 80:
-            rows = rows[1:]
           for row in rows:
             self.assertEqual(len(row), cols - 4, (case, cols, icons))
 
