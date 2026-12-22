@@ -19,7 +19,7 @@ None open.
 
 ## Release
 
-- [ ] Re-run the macOS CI job (one run never got a runner), then fast-forward `main` from `dev` and release `v0.1.0`+ with a GitHub release. Your push and your call.
+- [x] Re-run the macOS CI job (one run never got a runner), then fast-forward `main` from `dev` and release `v0.1.0`+ with a GitHub release. Your push and your call.
 
 ## Left behind on purpose
 
