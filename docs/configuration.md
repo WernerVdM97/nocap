@@ -16,6 +16,7 @@ The file is parsed, never run. One `KEY=value` per line. `#` starts a comment on
 | `palette` | path | huemax's current theme | palette file, see below; `NOCAP_PALETTE` wins |
 | `transcript` | `on`, `off` | `on` | read session totals and the ultracode marker from the transcript; `off` uses the payload's figures |
 | `anchor_files` | file names | `.git .ruby-version .shorten_folder_marker package.json` | a directory holding one of these is never shortened |
+| `color_bar` | colour | `on_accent` | the bar's background, and the text on filled blocks; a palette file with a `bar` key uses that. Inside tmux Claude Code cuts colours down to 256, so a dark blue-grey can turn navy: `on_accent` does not |
 | `color_dir_short` | colour | `fg_mute` | the shortened part of a directory |
 | `color_git_clean` | colour | `ok` | branch name and commits behind |
 | `color_git_modified` | colour | `warn` | staged and modified files |

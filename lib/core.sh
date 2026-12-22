@@ -108,7 +108,7 @@ tile_raw() {
 # One space of padding each end; an empty ICON leaves no gap before TEXT.
 tile() {
   local bg fg icon="" wt=""
-  nc_bg bg_sunk; bg=$REPLY
+  nc_bg "$NC_BAR"; bg=$REPLY
   nc_fg "$3"; fg=$REPLY
   [ -n "$4" ] && icon="$4 "
   [ "${6:-}" = bold ] && wt=$BOLD
@@ -118,7 +118,7 @@ tile() {
 tile_fill() {
   local fill fg
   nc_bg "$3"; fill=$REPLY
-  nc_fg bg_sunk; fg=$REPLY
+  nc_fg "$NC_BAR"; fg=$REPLY
   tile_raw "$1" "$2" "${fill}${fg}${BOLD} ${4} ${RST}"
 }
 
@@ -421,6 +421,7 @@ nc_config_defaults() {
   NC_COLOR_GIT_UNTRACKED=info
   NC_COLOR_GIT_AHEAD=orange
   NC_COLOR_GIT_STASH=blue
+  NC_COLOR_BAR=""
 }
 
 # A colour value: a hue or role name, or #rrggbb. Anything else is rejected.
@@ -459,6 +460,7 @@ nc_config_set() {
         on|1|true|yes) NC_TRANSCRIPT=on ;;
         off|0|false|no) NC_TRANSCRIPT=off ;;
       esac ;;
+    color_bar)           nc_color_ok "$val" && NC_COLOR_BAR=$val ;;
     color_dir_short)     nc_color_ok "$val" && NC_COLOR_DIR_SHORT=$val ;;
     color_git_clean)     nc_color_ok "$val" && NC_COLOR_GIT_CLEAN=$val ;;
     color_git_modified)  nc_color_ok "$val" && NC_COLOR_GIT_MODIFIED=$val ;;
@@ -748,7 +750,11 @@ nocap_render() {
     palette=$REPLY
   fi
   pal_load "$palette"
-  nc_bg bg_sunk; NC_BG=$REPLY
+  # Not bg_sunk: inside tmux Claude Code cuts colours down to 256, where a dark blue-grey such as
+  # Catppuccin's mantle becomes navy. on_accent stays near black. A palette with a `bar` means it.
+  NC_BAR=${NC_COLOR_BAR:-on_accent}
+  [ -z "$NC_COLOR_BAR" ] && [ -n "${NC_C_bar:-}" ] && NC_BAR=bg_sunk
+  nc_bg "$NC_BAR"; NC_BG=$REPLY
   nc_set_icons "$NC_ICONS"
   nc_read_payload
   nc_limits

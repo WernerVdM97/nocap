@@ -180,7 +180,8 @@ class PaletteTest(unittest.TestCase):
     home, extra = world()
     out = render(home, extra, env={"NOCAP_PALETTE": ""})
     self.assertIn("38;2;203;166;247m", out)  # purple, Catppuccin mauve
-    self.assertIn("48;2;24;24;37m", out)     # bg_sunk, mantle: no `bar` in the built-in table
+    self.assertIn("48;2;17;17;27m", out)     # on_accent, crust: no `bar` in the built-in table
+    self.assertNotIn("48;2;24;24;37m", out)
 
   def test_a_palette_key_overrides_the_built_in(self):
     home, extra = world()
@@ -209,7 +210,7 @@ class PaletteTest(unittest.TestCase):
 
   def test_the_current_huemax_theme_is_the_default(self):
     home, extra = world()
-    self.huemax(home, "mode=dark\npurple=#030303\nbg_sunk=#040404\n")
+    self.huemax(home, "mode=dark\npurple=#030303\non_accent=#040404\n")
     out = render(home, extra, env={"NOCAP_PALETTE": ""})
     self.assertIn("38;2;3;3;3m", out)
     self.assertIn("48;2;4;4;4m", out)
@@ -270,6 +271,16 @@ class ColourKeyTest(unittest.TestCase):
       with self.subTest(key=key):
         self.assertNotEqual(self.raw("%s=#123456\n" % key), base)
         self.assertIn("38;2;18;52;86m", self.raw("%s=#123456\n" % key))
+
+  def test_the_bar_colour(self):
+    self.assertIn("48;2;17;17;27m", self.raw(""))
+    out = self.raw("color_bar=surface_1\n")
+    self.assertIn("48;2;49;50;68m", out)
+    self.assertNotIn("48;2;17;17;27m", out)
+    self.assertIn("48;2;1;2;3m", self.raw("color_bar=#010203\n"))
+    self.assertEqual(self.raw("color_bar=nonsense\n"), self.raw(""))
+    pal = write(self.home + "/bar.env", "bar=#040506\ncrust=#070809\n")
+    self.assertIn("48;2;4;5;6m", render(self.home, self.extra, p=self.p, env={"NOCAP_PALETTE": pal}))
 
   def test_bad_values_keep_the_default(self):
     base = self.raw("")
