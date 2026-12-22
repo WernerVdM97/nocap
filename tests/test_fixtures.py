@@ -64,6 +64,8 @@ class FixtureTest(unittest.TestCase):
     for base, dirs, files in os.walk(h.ROOT):
       dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
       for name in files:
+        if name == ".git":  # a file in a worktree, holding the local path
+          continue
         path = os.path.join(base, name)
         with open(path, "rb") as f:
           text = f.read().decode("utf-8", "replace").replace(HANDLE, "")
