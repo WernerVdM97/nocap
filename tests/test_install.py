@@ -65,7 +65,8 @@ class InstallCase(unittest.TestCase):
   def run_(self, *args, tar=None, path=None, **extra):
     env = h.env(dict({"HOME": self.home, "TMPDIR": self.home, "NOCAP_TARBALL": tar or _work["tar"],
                       "XDG_DATA_HOME": ""}, **extra))
-    del env["XDG_DATA_HOME"]
+    if not env["XDG_DATA_HOME"]:
+      del env["XDG_DATA_HOME"]
     if path:
       env["PATH"] = path
     p = subprocess.run([self.bash, INSTALL] + list(args), env=env, stdout=subprocess.PIPE,
@@ -136,6 +137,37 @@ class InstallTest(InstallCase):
     self.assertFalse(os.path.exists(self.data))
     with open(self.bin + "/nocap") as f:
       self.assertEqual(f.read(), "mine\n")
+
+  def test_a_failed_or_interrupted_run_keeps_the_version_that_worked(self):
+    self.assertEqual(self.run_()[0], 0)
+    stubs = self.home + "/stubs"
+    os.makedirs(stubs)
+    for stub in ("exit 1", 'case "$1" in */x) kill -INT $PPID; sleep 1; exit 1;; esac; exec /bin/mv "$@"',
+                 'case "$1" in */.new.*) exit 1;; esac; exec /bin/mv "$@"'):
+      with open(stubs + "/mv", "w") as f:
+        f.write("#!/bin/sh\n" + stub + "\n")
+      os.chmod(stubs + "/mv", 0o755)
+      self.assertNotEqual(self.run_(path=stubs + ":" + os.environ["PATH"])[0], 0, stub)
+      rc, out, err = h.run(["--version"], extra={"HOME": self.home}, script=self.bin + "/nocap")
+      self.assertEqual(out.strip(), "nocap " + _work["version"], stub)
+      self.assertEqual([n for n in os.listdir(self.data) if n.startswith((".new", ".old"))], [], stub)
+    self.assertEqual(self.run_()[0], 0)
+
+  def test_a_link_to_something_else_is_left_alone(self):
+    os.makedirs(self.bin)
+    for target in ("/opt/pipx/venvs/nocap/bin/nocap", "/code/nocap/main/bin/nocap"):
+      os.symlink(target, self.bin + "/nocap")
+      self.assertEqual(self.run_()[0], 1)
+      self.assertFalse(os.path.exists(self.data))
+      self.run_("--uninstall")
+      self.assertEqual(os.readlink(self.bin + "/nocap"), target)
+      os.remove(self.bin + "/nocap")
+
+  def test_odd_refs_and_a_relative_data_home(self):
+    for ref in ("current", "..", ".x", "-x"):
+      self.assertEqual(self.run_("--ref=" + ref)[0], 1, ref)
+    self.assertEqual(self.run_(XDG_DATA_HOME="rel")[0], 0)
+    self.assertEqual(os.readlink(self.bin + "/nocap"), self.data + "/current/bin/nocap")
 
   def test_a_tarball_that_is_not_nocap_is_refused(self):
     bad = _work["dir"] + "/bad.tar.gz"

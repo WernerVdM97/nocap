@@ -14,7 +14,8 @@ main() {
 
   local url_base="${NOCAP_URL_BASE:-https://github.com/$OWNER/$REPO/archive}"
   local api_base="${NOCAP_API_BASE:-https://api.github.com/repos/$OWNER/$REPO}"
-  local data="${XDG_DATA_HOME:-$HOME/.local/share}/nocap"
+  local data="$HOME/.local/share/nocap"
+  case "${XDG_DATA_HOME:-}" in /*) data="$XDG_DATA_HOME/nocap" ;; esac  # a relative one is invalid
   local bin="$HOME/.local/bin"
   local ref="" uninstall=0
 
@@ -34,10 +35,10 @@ main() {
   fi
 
   check_prereqs
-  local tmp
+  local tmp stage="$data/.new.$$"
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/nocap-install.XXXXXX")"
   # shellcheck disable=SC2064
-  trap "rm -rf '$tmp'" EXIT
+  trap "rm -rf '$tmp' '$stage'" EXIT
 
   local tarball
   if [ -n "${NOCAP_TARBALL:-}" ]; then
@@ -62,9 +63,10 @@ main() {
     [ -n "$version" ] || version=local
   fi
   version="$(printf '%s' "$version" | tr '/ ' '--')"
+  case "$version" in current|.*|-*) die "cannot install a version called $version" ;; esac
 
   # Refuse before touching anything when the command name is someone else's.
-  check_link "$bin/nocap"
+  check_link "$data" "$bin/nocap"
 
   local made_bin=0
   if [ ! -d "$bin" ]; then made_bin=1; fi
@@ -74,9 +76,8 @@ main() {
     if [ "$made_bin" = 1 ]; then echo "created-bin-dir" >>"$data/.installer"; fi
   fi
 
-  rm -rf "${data:?}/${version:?}"
-  mv "$tmp/x" "$data/$version"
-  ln -sfn "$version" "$data/current"
+  mv "$tmp/x" "$stage" || die "could not write to $data"
+  put_in_place "$stage" "$data" "$version"
   say "installed $data/$version"
   say "linked    $data/current -> $version"
 
@@ -90,8 +91,10 @@ main() {
 
   ln -sfn "$data/current/bin/nocap" "$bin/nocap"
   say "linked    $bin/nocap -> $data/current/bin/nocap"
-  cp "$data/current/scripts/statusline-shim.sh" "$data/statusline"
-  chmod 755 "$data/statusline"
+  # renamed into place too: Claude Code may be running it
+  cp "$data/current/scripts/statusline-shim.sh" "$data/statusline.new"
+  chmod 755 "$data/statusline.new"
+  mv "$data/statusline.new" "$data/statusline"
   say "wrote     $data/statusline"
 
   case ":$PATH:" in
@@ -139,18 +142,34 @@ latest_tag() {
   printf '%s\n' "$tag"
 }
 
-check_link() {
-  local at="$1"
-  if [ -e "$at" ] || [ -L "$at" ]; then
-    if [ -L "$at" ]; then
-      case "$(readlink "$at")" in
-        */nocap/*) ;;
-        *) die "$at exists and is not a nocap link; move it away and re-run" ;;
-      esac
-    else
-      die "$at exists and is not a link; move it away and re-run"
-    fi
+# put_in_place STAGE DATA VERSION: only renames, so a run that fails or is interrupted leaves the
+# version that worked
+put_in_place() {
+  local stage="$1" data="$2" version="$3" old="$2/.old.$$"
+  trap '' INT TERM HUP
+  if [ -d "$data/$version" ]; then mv "$data/$version" "$old"; fi
+  if ! mv "$stage" "$data/$version"; then
+    if [ -d "$old" ]; then mv "$old" "$data/$version"; fi
+    die "could not write to $data"
   fi
+  ln -sfn "$version" "$data/current"
+  trap - INT TERM HUP
+  rm -rf "${data:?}"/.old.* "${data:?}"/.new.*
+}
+
+# ours DATA LINK: is it a link this installer made, and not one to a clone or another package
+ours() {
+  [ -L "$2" ] || return 1
+  case "$(readlink "$2")" in
+    "$1/current/bin/nocap"|*/share/nocap/current/bin/nocap) return 0 ;;
+  esac
+  return 1
+}
+
+check_link() {
+  if ours "$1" "$2"; then return 0; fi
+  if [ -L "$2" ]; then die "$2 exists and is not a link this installer made; move it away and re-run"; fi
+  if [ -e "$2" ]; then die "$2 exists and is not a link; move it away and re-run"; fi
 }
 
 do_uninstall() {
@@ -160,11 +179,7 @@ do_uninstall() {
      && [ "$(jq -r '.statusLine.command // empty' "$settings" 2>/dev/null || true)" = "$data/statusline" ]; then
     warn "$settings still points statusLine at $data/statusline; run  $data/current/scripts/setup.sh --remove  first, or remove that key yourself"
   fi
-  if [ -L "$bin/nocap" ]; then
-    case "$(readlink "$bin/nocap")" in
-      */nocap/*) rm -f "$bin/nocap"; say "removed   $bin/nocap"; found=1 ;;
-    esac
-  fi
+  if ours "$data" "$bin/nocap"; then rm -f "$bin/nocap"; say "removed   $bin/nocap"; found=1; fi
   if [ -d "$data" ]; then
     if [ -f "$data/.installer" ] && grep -q '^created-bin-dir$' "$data/.installer"; then made_bin=1; fi
     local d
@@ -175,7 +190,8 @@ do_uninstall() {
         rm -rf "${d:?}"
       fi
     done
-    rm -f "$data/statusline" "$data/.installer" "$data/previous-statusline.json"
+    rm -rf "${data:?}"/.old.* "${data:?}"/.new.*
+    rm -f "$data/statusline" "$data/statusline.new" "$data/.installer" "$data/previous-statusline.json"
     if rmdir "$data" 2>/dev/null; then
       say "removed   $data"
     else
