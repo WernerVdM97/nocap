@@ -101,7 +101,9 @@ class InstallTest(InstallCase):
     start = out.index("{")
     self.assertEqual(json.loads(out[start:])["statusLine"],
                      {"type": "command", "command": self.data + "/statusline"})
+    self.assertEqual(json.loads(out[start:])["env"], {"CLAUDE_CODE_TMUX_TRUECOLOR": "1"})
     self.assertIn("scripts/setup.sh", out)
+    self.assertIn("nocap doctor", out)
     self.assertEqual([e for e in entries(self.home) if e.startswith(".claude/")], [])
 
   def test_reinstalling_is_clean(self):

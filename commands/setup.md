@@ -1,5 +1,5 @@
 ---
-description: Wire the nocap statusline into your Claude Code settings, or take it out with --remove
+description: Wire the nocap statusline into your Claude Code settings, with full colour inside tmux, or take it out with --remove
 argument-hint: "[--remove]"
 allowed-tools: Bash(bash:*)
 ---

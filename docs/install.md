@@ -21,11 +21,16 @@ curl -fsSL https://raw.githubusercontent.com/WernerVdM97/nocap/main/install.sh |
 It unpacks a release under `~/.local/share/nocap/<version>`, points `current` at it, links `nocap` into `~/.local/bin` and writes the statusline shim. It never edits Claude Code's settings: it prints the `statusLine` to paste, or you run the setup script it installed:
 
 ```sh
-~/.local/share/nocap/current/scripts/setup.sh           # asks, backs up, writes
-~/.local/share/nocap/current/scripts/setup.sh --remove  # undoes it
+nocap setup           # asks, backs up, writes
+nocap setup --remove  # undoes it
+nocap doctor          # checks the wiring, the colours and the palette
 ```
 
-Options: `--ref REF` installs a branch or tag instead of the latest release, `--uninstall` removes everything the installer wrote (config in `~/.config/nocap` stays). Run `setup.sh --remove` first if you used it, or `statusLine` is left pointing at nothing.
+Options: `--ref REF` installs a branch or tag instead of the latest release, `--uninstall` removes everything the installer wrote (config in `~/.config/nocap` stays). Run `nocap setup --remove` first if you used it, or `statusLine` is left pointing at nothing.
+
+## Colours inside tmux
+
+Inside tmux Claude Code cuts every colour down to 256, whatever the terminal can do, so a theme's dark blue-greys can turn navy. `nocap setup` therefore also sets [`CLAUDE_CODE_TMUX_TRUECOLOR`](https://code.claude.com/docs/en/env-vars) to `1` under `env` in `settings.json`, unless it is there already. That changes all of Claude Code, not only the statusline. A terminal without 24-bit colour is safe: tmux converts for it. `nocap doctor` says whether it is set, and whether tmux passes full colour on.
 
 ## Stable and dev
 

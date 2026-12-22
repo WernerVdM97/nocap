@@ -15,7 +15,11 @@ nocap_root() {
 
 usage() {
   cat <<'USAGE'
-usage: nocap [--version | --help]
+usage: nocap [setup | doctor | --version | --help]
+
+  setup    wire nocap into Claude Code's settings.json, with full colour
+           inside tmux; asks first, --plan only shows, --remove undoes it
+  doctor   check the wiring, the colours and the palette; changes nothing
 
 With no argument nocap reads a Claude Code statusline payload on stdin
 and prints the bar.
@@ -28,6 +32,10 @@ main() {
   case "${1:-}" in
     --version | -V)
       printf 'nocap %s\n' "$(cat "$NOCAP_ROOT/VERSION")"
+      ;;
+    setup | doctor)
+      local cmd=$1; shift
+      exec bash "$NOCAP_ROOT/scripts/$cmd.sh" "$@"
       ;;
     -h | --help | help)
       usage

@@ -12,6 +12,7 @@ from tests.helpers import payload, plain, world, write
 
 SHIM_SRC = os.path.join(h.ROOT, "scripts", "statusline-shim.sh")
 SETUP = os.path.join(h.ROOT, "scripts", "setup.sh")
+COLOUR = "CLAUDE_CODE_TMUX_TRUECOLOR"
 
 
 def fake_nocap(root, label):
@@ -272,6 +273,59 @@ class SetupTest(unittest.TestCase):
                          script=self.shim)
     self.assertEqual(rc, 0)
     self.assertIn("Opus 4.5", plain(out))
+
+  def test_setup_turns_on_full_colour_inside_tmux_and_remove_takes_it_out(self):
+    before = {"env": {"A": "b"}, "theme": "dark"}
+    write(self.settings, json.dumps(before))
+    rc, out, err = self.setup("--yes")
+    self.assertIn(COLOUR + "=1", out)
+    self.assertEqual(self.read()["env"], {"A": "b", COLOUR: "1"})
+    self.setup("--remove", "--yes")
+    self.assertEqual(self.read(), before)
+
+  def test_a_colour_setting_that_is_there_is_kept_through_setup_and_remove(self):
+    write(self.settings, json.dumps({"env": {COLOUR: "yes"}}))
+    rc, out, err = self.setup("--yes")
+    self.assertNotIn(COLOUR, out)
+    self.assertEqual(self.read()["env"], {COLOUR: "yes"})
+    self.setup("--remove", "--yes")
+    self.assertEqual(self.read(), {"env": {COLOUR: "yes"}})
+
+  def test_an_older_setup_only_gains_the_colour(self):
+    old = {"type": "command", "command": "old"}
+    write(self.settings, json.dumps({"statusLine": old}))
+    self.setup("--yes")
+    data = self.read()
+    del data["env"]
+    write(self.settings, json.dumps(data))
+    write(os.path.dirname(self.shim) + "/previous-statusline.json", json.dumps({"previous": old}))
+    self.setup("--yes")
+    self.assertEqual(self.read(), dict(data, env={COLOUR: "1"}))
+    self.setup("--remove", "--yes")
+    self.assertEqual(self.read(), {"statusLine": old})
+
+  def test_a_hand_written_statusline_that_runs_the_shim_is_kept_as_it_is(self):
+    for cmd in ("bash $HOME/.local/share/nocap/statusline", "~/.local/share/nocap/statusline",
+                'bash "${HOME}/.local/share/nocap/statusline"', "bash " + self.shim):
+      with self.subTest(cmd=cmd):
+        line = {"type": "command", "command": cmd, "refreshInterval": 60, "padding": 1}
+        write(self.settings, json.dumps({"statusLine": line}))
+        rc, out, err = self.setup("--yes")
+        self.assertEqual((rc, err), (0, ""))
+        self.assertEqual(self.read(), {"statusLine": line, "env": {COLOUR: "1"}})
+
+  def test_an_env_that_is_not_an_object_changes_nothing(self):
+    write(self.settings, json.dumps({"env": "x"}))
+    rc, out, err = self.setup("--yes")
+    self.assertEqual(rc, 1)
+    self.assertIn("nothing was changed", err)
+    self.assertEqual(self.read(), {"env": "x"})
+
+  def test_the_command_runs_the_script(self):
+    rc, out, err = h.run(["setup", "--plan"], extra=self.extra)
+    self.assertEqual((rc, err), (0, ""))
+    self.assertIn("statusLine new:", out)
+    self.assertFalse(os.path.exists(self.settings))
 
   def test_the_real_settings_file_is_never_touched(self):
     real = os.path.join(suite.REAL_HOME, ".claude", "settings.json")

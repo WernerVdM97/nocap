@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # nocap setup: write the statusLine setting (and the shim it points at) into Claude Code's
-# settings.json, or take it out again with --remove.
+# settings.json, and full colour inside tmux; or take them out again with --remove.
 #
-#   setup.sh [--remove] [--plan] [--yes]
+#   nocap setup [--remove] [--plan] [--yes]
 #
 # --plan prints what would change and writes nothing. Without --yes a terminal gets a y/N
 # question and anything else is refused. Used by /nocap:setup and reusable from the curl installer.
 #
 # Settings: ${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json. The old file is copied to a timestamped
-# backup first; only statusLine is touched. The previous statusLine is kept in
-# ${XDG_DATA_HOME:-~/.local/share}/nocap/previous-statusline.json so --remove can restore it.
+# backup first; only statusLine and env.CLAUDE_CODE_TMUX_TRUECOLOR are touched. Without that one
+# Claude Code cuts every colour down to 256 inside tmux; a value already there is kept. What was
+# there before is kept in ${XDG_DATA_HOME:-~/.local/share}/nocap/previous-statusline.json so
+# --remove can restore it.
 
 set -u
 
@@ -28,6 +30,7 @@ DATA="${XDG_DATA_HOME:-$HOME/.local/share}/nocap"
 SHIM="$DATA/statusline"
 PREV="$DATA/previous-statusline.json"
 SETTINGS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+TRUECOLOR=CLAUDE_CODE_TMUX_TRUECOLOR
 
 die() { printf 'nocap setup: %s\n' "$*" >&2; exit 1; }
 
@@ -78,31 +81,59 @@ install_shim() {
   chmod 755 "$SHIM"
 }
 
-# Whether statusLine already points at the shim.
-is_ours() { [ "$(jq -r '.statusLine.command // empty' <<< "$1")" = "$SHIM" ]; }
+# Whether statusLine already points at the shim, also as `bash $HOME/...` or `~/...`.
+is_ours() {
+  local cmd
+  cmd="$(jq -r '.statusLine.command // empty' <<< "$1")"
+  cmd=${cmd//\"/}; cmd=${cmd#bash }
+  # shellcheck disable=SC2016,SC2088
+  case "$cmd" in
+    '~/'*) cmd=$HOME/${cmd#??} ;;
+    '$HOME/'*) cmd=$HOME/${cmd#*/} ;;
+    '${HOME}/'*) cmd=$HOME/${cmd#*/} ;;
+  esac
+  [ "$cmd" = "$SHIM" ]
+}
+
+# Any value counts, 0 too: Claude Code only looks whether it is there.
+has_truecolor() { jq -e --arg v "$TRUECOLOR" '.env[$v]? != null' <<< "$1" >/dev/null; }
 
 do_setup() {
-  local data cur new
+  local data cur new prev colour=0
   data="$(load)" || exit 1
-  if is_ours "$data"; then
+  has_truecolor "$data" || colour=1
+  if is_ours "$data" && [ "$colour" = 0 ]; then
     echo "nocap is already set up in $SETTINGS (shim: $SHIM)"
     [ "$mode" = plan ] || install_shim
     return 0
   fi
-  cur="$(jq -c '.statusLine // null' <<< "$data")"
-  new="$(jq --arg cmd "$SHIM" '
-    .statusLine = ({type: "command", command: $cmd}
-      + (if (.statusLine | type) == "object" and (.statusLine.refreshInterval != null)
-         then {refreshInterval: .statusLine.refreshInterval} else {} end))' <<< "$data")"
   echo "settings: $SETTINGS"
-  echo "shim:     $SHIM"
-  if [ "$cur" = null ]; then echo "statusLine: none yet"; else echo "statusLine now: $cur"; fi
-  echo "statusLine new: $(jq -c .statusLine <<< "$new")"
+  new=$data
+  if is_ours "$data"; then
+    prev="$(jq -c . "$PREV" 2>/dev/null)"
+  else
+    cur="$(jq -c '.statusLine // null' <<< "$data")"
+    prev="$(jq -nc --argjson prev "$cur" '{previous: $prev}')"
+    new="$(jq --arg cmd "$SHIM" '
+      .statusLine = ({type: "command", command: $cmd}
+        + (if (.statusLine | type) == "object" and (.statusLine.refreshInterval != null)
+           then {refreshInterval: .statusLine.refreshInterval} else {} end))' <<< "$data")"
+    echo "shim:     $SHIM"
+    if [ "$cur" = null ]; then echo "statusLine: none yet"; else echo "statusLine now: $cur"; fi
+    echo "statusLine new: $(jq -c .statusLine <<< "$new")"
+  fi
+  if [ "$colour" = 1 ]; then
+    new="$(jq --arg v "$TRUECOLOR" '.env = ((.env // {}) + {($v): "1"})' <<< "$new" 2>/dev/null)" \
+      || die "env in $SETTINGS is not an object; nothing was changed"
+    [ -n "$prev" ] || prev='{}'
+    prev="$(jq -c '. + {truecolor: true}' <<< "$prev")"
+    echo "env new:  $TRUECOLOR=1 (full colour inside tmux, for all of Claude Code)"
+  fi
   [ "$mode" = plan ] && return 0
   confirm || exit 1
   install_shim
   mkdir -p "$DATA"
-  printf '%s\n' "$(jq -n --argjson prev "$cur" '{previous: $prev}')" > "$PREV"
+  printf '%s\n' "$prev" > "$PREV"
   write_settings "$new"
   echo "nocap is set up; it shows from the next session"
 }
@@ -123,6 +154,10 @@ do_remove() {
   else
     new="$(jq --argjson prev "$prev" '.statusLine = $prev' <<< "$data")"
     echo "statusLine will be restored to: $prev"
+  fi
+  if [ "$(jq -r '.truecolor // empty' "$PREV" 2>/dev/null)" = true ]; then
+    new="$(jq --arg v "$TRUECOLOR" 'del(.env[$v]) | if .env == {} then del(.env) else . end' <<< "$new")"
+    echo "$TRUECOLOR will be removed from env"
   fi
   [ "$mode" = plan ] && return 0
   confirm || exit 1

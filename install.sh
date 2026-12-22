@@ -98,9 +98,11 @@ main() {
     *":$bin:"*) ;;
     *) warn "$bin is not on your PATH; add it to your shell profile:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
   esac
+  say "to check the setup at any time, run:  nocap doctor"
   say "to show it in Claude Code, either run:  $data/current/scripts/setup.sh"
-  say "(it asks first, backs up settings.json and can be undone with --remove), or add this to ~/.claude/settings.json:"
-  printf '{\n  "statusLine": { "type": "command", "command": "%s/statusline" }\n}\n' "$data"
+  say "(it asks first, backs up settings.json and can be undone with --remove), or add this to ~/.claude/settings.json"
+  say "(the env line keeps full colour inside tmux):"
+  printf '{\n  "statusLine": { "type": "command", "command": "%s/statusline" },\n  "env": { "CLAUDE_CODE_TMUX_TRUECOLOR": "1" }\n}\n' "$data"
   return 0
 }
 

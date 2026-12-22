@@ -26,7 +26,7 @@ Or from a terminal:
 curl -fsSL https://raw.githubusercontent.com/WernerVdM97/nocap/main/install.sh | bash
 ```
 
-Needs bash and jq. A Nerd Font is recommended; `icons=plain` works without one. Details: [docs/install.md](docs/install.md).
+`nocap doctor` checks the setup. Needs bash and jq. A Nerd Font is recommended; `icons=plain` works without one. Details: [docs/install.md](docs/install.md).
 
 ## Configuration
 
