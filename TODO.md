@@ -10,7 +10,6 @@ None open.
 
 - [ ] Invert the colour styles of the tokens sent and received (`segments/tokens.sh`)
 - [ ] Compaction details in the Claude bar (the pi half is tracked elsewhere). Scope: show that a compaction happened or is running, and its effect on context (`segments/ctx.sh`); decide what to show before building
-- [ ] Cost bar and `/usage` update. The scope is not clear from the note: check whether it means `segments/cost.sh`, `5h.sh` and `7d.sh`, or a doc, then split or drop
 
 ## Follow-ups from the extract review
 
