@@ -234,10 +234,18 @@ class PaletteTest(unittest.TestCase):
   def test_a_catppuccin_file_is_left_alone(self):
     home, extra = world()
     built_in = render(home, extra, env={"NOCAP_PALETTE": ""})
-    for name in ("mauve", "base", "text", "crust"):
-      pal = write(home + "/c.env", "%s=#111111\npurple=#222222\nsky=#333333\ngreen=#444444\n" % name)
-      with self.subTest(name=name):
-        self.assertEqual(render(home, extra, env={"NOCAP_PALETTE": pal}), built_in)
+    pal = write(home + "/c.env", "base=#111111\ntext=#555555\npurple=#222222\nsky=#333333\ngreen=#444444\n")
+    self.assertEqual(render(home, extra, env={"NOCAP_PALETTE": pal}), built_in)
+
+  def test_catppuccin_names_in_a_partial_file_leave_the_rest_working(self):
+    home, extra = world()
+    ours = write(home + "/o.env", "purple=#222222\ngreen=#444444\n")
+    want = render(home, extra, env={"NOCAP_PALETTE": ours})
+    self.assertIn("38;2;34;34;34m", want)
+    for stray in ("text=#111111\n", "base=#111111\n", "mauve=#111111\npeach=#111111\n"):
+      pal = write(home + "/c.env", stray + "purple=#222222\ngreen=#444444\n")
+      with self.subTest(stray=stray):
+        self.assertEqual(render(home, extra, env={"NOCAP_PALETTE": pal}), want)
 
   def test_a_role_the_file_leaves_out_follows_its_hue(self):
     home, extra = world()
