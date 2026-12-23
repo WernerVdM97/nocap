@@ -89,6 +89,20 @@ class DoctorTest(unittest.TestCase):
     self.assertIn("settings broken", self.row(out, "settings"))
     self.assertIn("palette missing", self.row(out, "palette"))
 
+  def test_a_palette_that_is_read_with_the_names_it_does_not_know(self):
+    self.wire()
+    pal = write(self.home + "/p.env", "purple=#010203\nbar=#040506\n")
+    rc, out = self.doctor(NOCAP_PALETTE=pal)
+    self.assertEqual((rc, self.row(out, "palette")), (0, "palette ok %s (unknown names: bar)" % pal))
+
+  def test_a_catppuccin_palette_points_to_huemax(self):
+    self.wire()
+    pal = write(self.home + "/p.env", "base=#1e1e2e\nmauve=#cba6f7\n")
+    rc, out = self.doctor(NOCAP_PALETTE=pal)
+    self.assertEqual(rc, 1)
+    self.assertIn("palette foreign %s has Catppuccin's colour names" % pal, self.row(out, "palette"))
+    self.assertIn("hue-maxxing", out)
+
   def test_it_writes_nothing(self):
     tree = lambda: sorted(os.path.join(d, f) for d, _, fs in os.walk(self.home) for f in fs)
     before = tree()

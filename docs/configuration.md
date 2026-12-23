@@ -16,7 +16,7 @@ The file is parsed, never run. One `KEY=value` per line. `#` starts a comment on
 | `palette` | path | huemax's current theme | palette file, see below; `NOCAP_PALETTE` wins |
 | `transcript` | `on`, `off` | `on` | read session totals and the ultracode marker from the transcript; `off` uses the payload's figures |
 | `anchor_files` | file names | `.git .ruby-version .shorten_folder_marker package.json` | a directory holding one of these is never shortened |
-| `color_bar` | colour | `on_accent` | the bar's background, and the text on filled blocks; a palette file with a `bar` key uses that. Inside tmux Claude Code cuts colours down to 256, so a dark blue-grey can turn navy: `on_accent` does not |
+| `color_bar` | colour | `on_accent` | the bar's background, and the text on filled blocks; inside tmux Claude Code cuts colours down to 256, so a dark blue-grey can turn navy: `on_accent` does not |
 | `color_dir_short` | colour | `fg_mute` | the shortened part of a directory |
 | `color_git_clean` | colour | `ok` | branch name and commits behind |
 | `color_git_modified` | colour | `warn` | staged and modified files |
@@ -40,7 +40,9 @@ Model and context never drop.
 
 ## Palette
 
-Without a `palette` key or `NOCAP_PALETTE`, nocap reads the current [huemax](https://github.com/WernerVdM97/hue-maxxing) theme, `${XDG_STATE_HOME:-~/.local/state}/huemax/current/palette.env`, so `huemax set <name>` recolours the statusline on its next render. Without huemax it uses Catppuccin Mocha. A palette file holds `name=#rrggbb` lines (also `name = "#rrggbb"`), `#` comments and an optional `mode=dark|light`. Unknown names are ignored. It accepts the hue and role names above and Catppuccin's own names (`mauve`, `peach`, `overlay0` and so on). The flat bar background is the `bg_sunk` role: it comes from a `bar` entry when the file has one, else Catppuccin `mantle`.
+Without a `palette` key or `NOCAP_PALETTE`, nocap reads the current [huemax](https://github.com/WernerVdM97/hue-maxxing) theme, `${XDG_STATE_HOME:-~/.local/state}/huemax/current/palette.env`, so `huemax set <name>` recolours the statusline on its next render. Without huemax it uses Catppuccin Mocha. A palette file holds `name=#rrggbb` lines (also `name = "#rrggbb"`), `#` comments and an optional `mode=dark|light`. It takes the hue and role names above; `nocap doctor` lists the ones it does not know. A missing name keeps its Catppuccin Mocha value, but a role follows its hue when the file has that: `accent` is `orange`, `ok` `green`, `warn` `yellow`, `error` `red`, `info` `cyan`, `muted` `fg_mute` and `on_accent` `bg_sunk`.
+
+Palettes with other names, such as Catppuccin's (`mauve`, `surface0`), Omarchy's or base16, are [huemax's to translate](https://github.com/WernerVdM97/hue-maxxing/blob/main/docs/themes.md#palettes-from-elsewhere): save the file as `~/.config/huemax/themes/<name>/colors.toml` (`base16.yaml` for a base16 scheme), run `huemax set <name>` and remove `palette`. nocap used to read Catppuccin's names itself, and a `bar` colour. It now leaves such a file alone and uses its own colours, and `nocap doctor` says so. For the bar use `color_bar`.
 
 ## Environment
 

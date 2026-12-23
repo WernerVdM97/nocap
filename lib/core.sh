@@ -751,9 +751,8 @@ nocap_render() {
   fi
   pal_load "$palette"
   # Not bg_sunk: inside tmux Claude Code cuts colours down to 256, where a dark blue-grey such as
-  # Catppuccin's mantle becomes navy. on_accent stays near black. A palette with a `bar` means it.
+  # Catppuccin Mocha's becomes navy. on_accent stays near black.
   NC_BAR=${NC_COLOR_BAR:-on_accent}
-  [ -z "$NC_COLOR_BAR" ] && [ -n "${NC_C_bar:-}" ] && NC_BAR=bg_sunk
   nc_bg "$NC_BAR"; NC_BG=$REPLY
   nc_set_icons "$NC_ICONS"
   nc_read_payload

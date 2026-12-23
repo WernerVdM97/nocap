@@ -54,7 +54,7 @@ class ParseTest(unittest.TestCase):
 
   def test_a_value_keeps_a_hash_and_everything_after_the_first_equals(self):
     home, extra = world()
-    pal = write(home + "/p#1=.env", "mauve=#010203\n")
+    pal = write(home + "/p#1=.env", "purple=#010203\n")
     out = render(home, extra, conf="palette=%s\n" % pal, env={"NOCAP_PALETTE": ""})
     self.assertIn("38;2;1;2;3m", out)
 
@@ -179,21 +179,21 @@ class PaletteTest(unittest.TestCase):
   def test_the_built_in_palette_renders_with_no_file(self):
     home, extra = world()
     out = render(home, extra, env={"NOCAP_PALETTE": ""})
-    self.assertIn("38;2;203;166;247m", out)  # purple, Catppuccin mauve
-    self.assertIn("48;2;17;17;27m", out)     # on_accent, crust: no `bar` in the built-in table
+    self.assertIn("38;2;203;166;247m", out)  # purple
+    self.assertIn("48;2;17;17;27m", out)     # on_accent
     self.assertNotIn("48;2;24;24;37m", out)
 
   def test_a_palette_key_overrides_the_built_in(self):
     home, extra = world()
-    pal = write(home + "/my.env", "# mine\nmauve = \"#0a0b0c\"\nbar=#101010\nnonsense=#ffffff\nred=nope\n")
+    pal = write(home + "/my.env", "# mine\npurple = \"#0a0b0c\"\non_accent=#101010\nnonsense=#ffffff\nred=nope\n")
     out = render(home, extra, conf="palette=%s\n" % pal, env={"NOCAP_PALETTE": ""})
     self.assertIn("38;2;10;11;12m", out)
     self.assertIn("48;2;16;16;16m", out)
 
   def test_the_env_var_wins_over_the_key(self):
     home, extra = world()
-    a = write(home + "/a.env", "mauve=#010101\n")
-    b = write(home + "/b.env", "mauve=#020202\n")
+    a = write(home + "/a.env", "purple=#010101\n")
+    b = write(home + "/b.env", "purple=#020202\n")
     out = render(home, extra, conf="palette=%s\n" % a, env={"NOCAP_PALETTE": b})
     self.assertIn("38;2;2;2;2m", out)
     self.assertNotIn("38;2;1;1;1m", out)
@@ -231,12 +231,18 @@ class PaletteTest(unittest.TestCase):
         self.assertIn("38;2;5;5;5m", out)
         self.assertNotIn("38;2;3;3;3m", out)
 
-  def test_a_hue_name_in_a_file_beats_the_catppuccin_name(self):
+  def test_a_catppuccin_file_is_left_alone(self):
     home, extra = world()
-    pal = write(home + "/h.env", "mauve=#111111\npurple=#222222\n")
-    out = render(home, extra, env={"NOCAP_PALETTE": pal})
-    self.assertIn("38;2;34;34;34m", out)
-    self.assertNotIn("38;2;17;17;17m", out)
+    built_in = render(home, extra, env={"NOCAP_PALETTE": ""})
+    for name in ("mauve", "base", "text", "crust"):
+      pal = write(home + "/c.env", "%s=#111111\npurple=#222222\nsky=#333333\ngreen=#444444\n" % name)
+      with self.subTest(name=name):
+        self.assertEqual(render(home, extra, env={"NOCAP_PALETTE": pal}), built_in)
+
+  def test_a_role_the_file_leaves_out_follows_its_hue(self):
+    home, extra = world()
+    pal = write(home + "/h.env", "bg_sunk=#010203\n")
+    self.assertIn("48;2;1;2;3m", render(home, extra, env={"NOCAP_PALETTE": pal}))  # the bar is on_accent
 
 
 class ColourKeyTest(unittest.TestCase):
@@ -262,7 +268,7 @@ class ColourKeyTest(unittest.TestCase):
   def test_a_hex_sets_the_colour_and_a_name_resolves_through_the_palette(self):
     out = self.raw("color_git_clean=#010203\ncolor_git_stash = indigo\ncolor_git_modified=#0a0b0c\n")
     self.assertIn("38;2;1;2;3m", out)
-    self.assertIn("38;2;180;190;254m", out)   # indigo is Catppuccin lavender
+    self.assertIn("38;2;180;190;254m", out) 
     self.assertIn("38;2;10;11;12m", out)
 
   def test_every_key_changes_something(self):
@@ -279,8 +285,6 @@ class ColourKeyTest(unittest.TestCase):
     self.assertNotIn("48;2;17;17;27m", out)
     self.assertIn("48;2;1;2;3m", self.raw("color_bar=#010203\n"))
     self.assertEqual(self.raw("color_bar=nonsense\n"), self.raw(""))
-    pal = write(self.home + "/bar.env", "bar=#040506\ncrust=#070809\n")
-    self.assertIn("48;2;4;5;6m", render(self.home, self.extra, p=self.p, env={"NOCAP_PALETTE": pal}))
 
   def test_bad_values_keep_the_default(self):
     base = self.raw("")

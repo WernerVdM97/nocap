@@ -15,7 +15,7 @@ None open.
 ## Follow-ups from the extract review
 
 - [ ] NF3: no plugin icon, `claude plugin validate` warns `ICON_MISSING`
-- [ ] Recolour from the 16 hues plus roles where nocap still uses its own names (phase 5)
+- [x] Recolour from the 16 hues plus roles where nocap still uses its own names (phase 5). `lib/palette.sh` and the bar were the last ones
 
 ## Release
 

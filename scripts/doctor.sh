@@ -68,8 +68,14 @@ check_palette() {
   nc_config_load
   file="${NOCAP_PALETTE:-$NC_PALETTE_FILE}"
   if [ -n "$file" ]; then
-    if [ -r "$file" ]; then ok palette "$file"; else
+    pal_load "$file"
+    if [ ! -r "$file" ] || [ -d "$file" ]; then
       bad palette missing "$file cannot be read, so the built-in one is used" "fix palette in nocap.conf, or NOCAP_PALETTE"
+    elif [ -n "$PAL_ERROR" ]; then
+      bad palette foreign "$file has Catppuccin's colour names, so the built-in one is used" \
+        "huemax reads those, make it a theme: $PAL_HUEMAX_DOCS"
+    else
+      ok palette "$file${PAL_UNKNOWN:+ (unknown names: $PAL_UNKNOWN)}"
     fi
     return
   fi
