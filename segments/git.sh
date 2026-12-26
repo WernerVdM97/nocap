@@ -3,7 +3,7 @@
 # Colours come from the color_git_* config keys (clean also colours the branch and behind).
 
 seg_git() {
-  local c_clean c_mod c_new c_out c_stash branch="" staged=0 modified=0 untracked=0 ahead=0 behind=0 stashes=0 line ab x y out status
+  local c_clean c_conf c_staged c_mod c_new c_out c_stash branch="" conflicts=0 staged=0 modified=0 untracked=0 ahead=0 behind=0 stashes=0 line ab x y out status
   # Guarded on a non-empty cwd: `git -C ""` does not fail, it silently falls back to the
   # directory the status line itself was spawned in, so a payload with no cwd would report some
   # other repo's branch as if it were the session's.
@@ -23,10 +23,12 @@ seg_git() {
           case "$ahead$behind" in ''|*[!0-9]*) ahead=0; behind=0 ;; esac ;;
         '? '*)
           untracked=$(( untracked + 1 )) ;;
-        [12u]' '*)
+        'u '*)
+          conflicts=$(( conflicts + 1 )) ;;
+        [12]' '*)
           x="${line:2:1}"; y="${line:3:1}"
           [ "$x" != "." ] && staged=$(( staged + 1 ))
-          [[ "$y" == "M" || "$y" == "D" ]] && modified=$(( modified + 1 )) ;;
+          [ "$y" != "." ] && modified=$(( modified + 1 )) ;;
       esac
     done <<< "$status"
     [ "$branch" = "(detached)" ] && branch=""
@@ -43,6 +45,8 @@ seg_git() {
   case "$stashes" in ''|*[!0-9]*) stashes=0 ;; esac
 
   nc_fg "$NC_COLOR_GIT_CLEAN"; c_clean=$REPLY
+  nc_fg "$NC_COLOR_GIT_CONFLICT"; c_conf=$REPLY
+  nc_fg "$NC_COLOR_GIT_STAGED"; c_staged=$REPLY
   nc_fg "$NC_COLOR_GIT_MODIFIED"; c_mod=$REPLY
   nc_fg "$NC_COLOR_GIT_UNTRACKED"; c_new=$REPLY
   nc_fg "$NC_COLOR_GIT_AHEAD"; c_out=$REPLY
@@ -51,7 +55,8 @@ seg_git() {
   [ "$behind"    -gt 0 ] && out+=" ${c_clean}${ICON_BEHIND} ${behind}"
   [ "$ahead"     -gt 0 ] && out+=" ${c_out}${ICON_AHEAD} ${ahead}"
   [ "$stashes"   -gt 0 ] && out+=" ${c_stash}${ICON_STASH} ${stashes}"
-  [ "$staged"    -gt 0 ] && out+=" ${c_mod}${ICON_STAGED} ${staged}"
+  [ "$conflicts" -gt 0 ] && out+=" ${c_conf}${ICON_CONFLICT} ${conflicts}"
+  [ "$staged"    -gt 0 ] && out+=" ${c_staged}${ICON_STAGED} ${staged}"
   [ "$modified"  -gt 0 ] && out+=" ${c_mod}${ICON_MODIFIED} ${modified}"
   [ "$untracked" -gt 0 ] && out+=" ${c_new}${ICON_UNTRACKED} ${untracked}"
   tile_raw 70 left "${out} ${RST}"

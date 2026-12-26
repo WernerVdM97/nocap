@@ -19,7 +19,9 @@ The file is parsed, never run. One `KEY=value` per line. `#` starts a comment on
 | `color_bar` | colour | `on_accent` | the bar's background, and the text on filled blocks; inside tmux Claude Code cuts colours down to 256, so a dark blue-grey can turn navy: `on_accent` does not |
 | `color_dir_short` | colour | `fg_mute` | the shortened part of a directory |
 | `color_git_clean` | colour | `ok` | branch name and commits behind |
-| `color_git_modified` | colour | `warn` | staged and modified files |
+| `color_git_conflict` | colour | `error` | conflicted files |
+| `color_git_staged` | colour | `ok` | staged files |
+| `color_git_modified` | colour | `warn` | edited files |
 | `color_git_untracked` | colour | `info` | untracked files |
 | `color_git_ahead` | colour | `orange` | commits ahead |
 | `color_git_stash` | colour | `blue` | stashes |
@@ -28,7 +30,7 @@ Segment names are letters, digits and underscores. Listing `left` or `right` tak
 
 A colour is a hue name (`red`, `coral`, `orange`, `amber`, `yellow`, `lime`, `green`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `purple`, `magenta`, `pink`, `rose`), a role name (`bg_sunk`, `bg`, `surface_1` to `surface_3`, `border`, `fg`, `fg_dim`, `fg_mute`, `fg_faint`, `on_accent`, `accent`, `ok`, `warn`, `error`, `info`, `muted`) or `#rrggbb`. Anything else is ignored and the default stays.
 
-The defaults follow meaning: a shortened directory prefix is de-emphasised text (`fg_mute`), clean, modified and untracked map to `ok`, `warn` and `info`, ahead (waiting to be pushed) is the orange of "act on this", and a stash is set aside at the blue of the wheel.
+The defaults follow meaning: a shortened directory prefix is de-emphasised text (`fg_mute`), clean and staged map to `ok`, edited and untracked to `warn` and `info`, a conflict is an `error`, ahead (waiting to be pushed) is the orange of "act on this", and a stash is set aside at the blue of the wheel.
 
 ## Wrapping
 

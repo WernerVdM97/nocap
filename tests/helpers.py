@@ -34,6 +34,21 @@ def world():
   return home, extra
 
 
+def merge_conflict(home):
+  """The clean demo repo, stopped in a merge with a.txt conflicted."""
+  golden.build_git(home, "clean")
+  repo = home + "/code/demo"
+  g = lambda *a, **k: golden._git(home, repo, *a, **k)
+  g("checkout", "-q", "-b", "other")
+  write(repo + "/a.txt", "theirs\n")
+  g("commit", "-q", "-am", "theirs")
+  g("checkout", "-q", "main")
+  write(repo + "/a.txt", "ours\n")
+  g("commit", "-q", "-am", "ours")
+  g("merge", "-q", "other", check=False)
+  return repo
+
+
 def payload(**over):
   d = {"session_id": "00000000-0000-4000-8000-000000009001", "cwd": "/opt/x",
        "workspace": {"current_dir": "/opt/x"}, "model": {"display_name": "Opus 4.5"},
@@ -51,7 +66,7 @@ def write(path, text):
 
 # Nerd Font code point -> the plain glyph used by icons=plain (as strings, never raw glyphs).
 NERD_TO_PLAIN = [(0xF024B, "\u25a3"), (0xF126, "\u2387"), (0xF01A, "\u2193"), (0xF0EE, "\u2191"),
-                 (0xF51E, "\u2261"), (0xF055, "+"), (0xF06A, "!"), (0xF059, "?"),
+                 (0xF51E, "\u2261"), (0xF071, "~"), (0xF055, "+"), (0xF06A, "!"), (0xF059, "?"),
                  (0xF06A5, "\u25c8"), (0xF01BC, "\u25a4"), (0xF0BC9, "\u25c9"), (0xF017, "\u25f7"),
                  (0xF073, "\u25a6"), (0xF0737, "\u25b2"), (0xF072E, "\u25bc"), (0xF140B, "\u03df"),
                  (0xF0717, "*")]

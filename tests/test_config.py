@@ -4,7 +4,7 @@ import unittest
 import tests as suite
 from tests import golden
 from tests import harness as h
-from tests.helpers import payload, plain, to_plain, world, write
+from tests.helpers import merge_conflict, payload, plain, to_plain, world, write
 
 NERD_MCP = chr(0xF06A5)
 PLAIN_MCP = chr(0x25C8)
@@ -254,8 +254,9 @@ class PaletteTest(unittest.TestCase):
 
 
 class ColourKeyTest(unittest.TestCase):
-  KEYS = {"color_dir_short": "~/c/", "color_git_clean": "main", "color_git_modified": "staged",
-          "color_git_untracked": "untracked", "color_git_ahead": "ahead", "color_git_stash": "stash"}
+  KEYS = {"color_dir_short": "~/c/", "color_git_clean": "main", "color_git_staged": "staged",
+          "color_git_modified": "modified", "color_git_untracked": "untracked", "color_git_ahead": "ahead",
+          "color_git_stash": "stash"}
 
   def setUp(self):
     self.home, self.extra = world()
@@ -285,6 +286,15 @@ class ColourKeyTest(unittest.TestCase):
       with self.subTest(key=key):
         self.assertNotEqual(self.raw("%s=#123456\n" % key), base)
         self.assertIn("38;2;18;52;86m", self.raw("%s=#123456\n" % key))
+
+  def test_the_conflict_key(self):
+    home, extra = world()
+    repo = merge_conflict(home)
+    p = payload(cwd=repo, workspace={"current_dir": repo, "project_dir": repo})
+    base = render(home, extra, p=p)
+    out = render(home, extra, conf="color_git_conflict=#123456\n", p=p)
+    self.assertNotIn("38;2;18;52;86m", base)
+    self.assertIn("38;2;18;52;86m", out)
 
   def test_the_bar_colour(self):
     self.assertIn("48;2;17;17;27m", self.raw(""))

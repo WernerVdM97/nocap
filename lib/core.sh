@@ -57,6 +57,7 @@ nc_set_icons() {
     ICON_BEHIND=$'\xe2\x86\x93'      # U+2193
     ICON_AHEAD=$'\xe2\x86\x91'       # U+2191
     ICON_STASH=$'\xe2\x89\xa1'       # U+2261
+    ICON_CONFLICT='~'
     ICON_STAGED='+'
     ICON_MODIFIED='!'
     ICON_UNTRACKED='?'
@@ -76,6 +77,7 @@ nc_set_icons() {
   ICON_BEHIND=$'\xef\x80\x9a'      # U+F01A  nf-fa-circle_down
   ICON_AHEAD=$'\xef\x83\xae'       # U+F0EE  nf-fa-cloud_upload
   ICON_STASH=$'\xef\x94\x9e'       # U+F51E  nf-oct-stack
+  ICON_CONFLICT=$'\xef\x81\xb1'    # U+F071  nf-fa-warning
   ICON_STAGED=$'\xef\x81\x95'      # U+F055  nf-fa-plus_circle
   ICON_MODIFIED=$'\xef\x81\xaa'    # U+F06A  nf-fa-exclamation_circle
   ICON_UNTRACKED=$'\xef\x81\x99'   # U+F059  nf-fa-question_circle
@@ -417,6 +419,8 @@ nc_config_defaults() {
   # orange of "act on this"; a stash is set aside, and sits at the blue of the wheel.
   NC_COLOR_DIR_SHORT=fg_mute
   NC_COLOR_GIT_CLEAN=ok
+  NC_COLOR_GIT_CONFLICT=error
+  NC_COLOR_GIT_STAGED=ok
   NC_COLOR_GIT_MODIFIED=warn
   NC_COLOR_GIT_UNTRACKED=info
   NC_COLOR_GIT_AHEAD=orange
@@ -463,6 +467,8 @@ nc_config_set() {
     color_bar)           nc_color_ok "$val" && NC_COLOR_BAR=$val ;;
     color_dir_short)     nc_color_ok "$val" && NC_COLOR_DIR_SHORT=$val ;;
     color_git_clean)     nc_color_ok "$val" && NC_COLOR_GIT_CLEAN=$val ;;
+    color_git_conflict)  nc_color_ok "$val" && NC_COLOR_GIT_CONFLICT=$val ;;
+    color_git_staged)    nc_color_ok "$val" && NC_COLOR_GIT_STAGED=$val ;;
     color_git_modified)  nc_color_ok "$val" && NC_COLOR_GIT_MODIFIED=$val ;;
     color_git_untracked) nc_color_ok "$val" && NC_COLOR_GIT_UNTRACKED=$val ;;
     color_git_ahead)     nc_color_ok "$val" && NC_COLOR_GIT_AHEAD=$val ;;
