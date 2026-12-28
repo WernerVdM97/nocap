@@ -119,8 +119,6 @@ seg_host() {
 
 | | |
 | --- | --- |
-| 👾 [swarmdeck](https://github.com/WernerVdM97/swarmdeck) | the dashboard for all your agents; limits are right from the first second of a new session |
-| 💍 [tmux-onebar](https://github.com/WernerVdM97/tmux-onebar) | the tmux bar, in the same colours |
 | 🎨 [hue-maxxing](https://github.com/WernerVdM97/hue-maxxing) | one theme for all of it; `huemax set nord` and nocap follows |
 
 <p align="center">
